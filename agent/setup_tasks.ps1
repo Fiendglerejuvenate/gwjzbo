@@ -1,0 +1,50 @@
+﻿# 작업 스케줄러 등록 (한 번만 실행). 지우려면: .\setup_tasks.ps1 -Remove
+# 평일: 08:25 잔고 루프 → 08:30 준비 · 손절·익절 감시 → 09:30~15:15 15분마다 정기 판단(매매는 09:45·10:45·11:45·12:30·13:15·14:15·15:15) → 15:45 마감 기록
+# 평일 16:00 기준값 자동 조정 · 수·금 15:50 주간 회고
+# 코드 동기화: 로그온할 때(+ 매일 07:00 안전망) 켜져서 계속 돎. push 된 수정을 1분 안에 반영
+param([switch]$Remove)
+
+$agent = $PSScriptRoot
+$live  = Join-Path (Split-Path $agent) "live"
+$wk    = "MON,TUE,WED,THU,FRI"
+
+$tasks = @(
+  @{ Name = "Hynix298-prep";     Time = "08:30"; Days = $wk;  Cmd = "`"$agent\run.bat`" prep" },
+  @{ Name = "Hynix298-snapshot"; Time = "08:25"; Days = $wk;  Cmd = "`"$live\run_snapshot.bat`"" },
+  @{ Name = "Hynix298-monitor";  Time = "08:30"; Days = $wk;  Cmd = "`"$agent\run.bat`" monitor" },
+  # 정기 판단: 09:30 부터 15분마다 15:15 까지 24번 (params.schedule.interval_min · 바꾸면 sync 가 반복 간격을 자동으로 맞춤) (11-04 마지막 매매 15:15 → 기간 05:31 → 05:46) (11-03 하루 3번 → 30분마다 → 11-04 15분마다, 매매 회차는 params.schedule.trade_times). 앞 회차가 아직 돌면 그 회차는 건너뜀
+  @{ Name = "Hynix298-decide";   Time = "09:30"; Days = $wk;  Cmd = "`"$agent\run.bat`" decide"; Every = 15; For = "05:46" },
+  @{ Name = "Hynix298-close";    Time = "15:45"; Days = $wk;  Cmd = "`"$agent\run.bat`" close" },
+  @{ Name = "Hynix298-tune";     Time = "16:00"; Days = $wk;  Cmd = "`"$agent\run.bat`" tune" },
+  # 11-06 S.Lee: 주간 회고 수·금 15:50 (토 10:00 에서 옮김). 16:00 기준값 조정이 회고를 기다렸다 그 제안을 바로 검토 → 목·월요일 장부터 반영
+  @{ Name = "Hynix298-review";   Time = "15:50"; Days = "WED,FRI"; Cmd = "`"$agent\run.bat`" review" },
+  # 11-12 S.Lee: 주간 보고서 작성 (writer) 수·금 17:00, 매매 루프 밖
+  @{ Name = "Hynix298-report";   Time = "17:00"; Days = "WED,FRI"; Cmd = "`"$agent\run.bat`" report" }
+)
+
+# 예전 정기 판단 작업 (하루 3번) 정리
+foreach ($old in "Hynix298-decide-am", "Hynix298-decide-mid", "Hynix298-decide-pm", "Hynix298-review-mid") { schtasks /Delete /TN $old /F 2>$null | Out-Null }
+
+foreach ($t in $tasks) {
+  schtasks /Delete /TN $t.Name /F 2>$null | Out-Null
+  if (-not $Remove) {
+    $rep = if ($t.Every) { @("/RI", $t.Every, "/DU", $t.For) } else { @() }
+    schtasks /Create /TN $t.Name /TR $t.Cmd /SC WEEKLY /D $t.Days /ST $t.Time @rep /F | Out-Null
+    # 기본값은 "AC 전원일 때만 시작"이라 노트북이 배터리면 대기에 멈춤 → 배터리에서도 실행, 놓친 회차는 켜지면 바로 실행
+    $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+    Set-ScheduledTask -TaskName $t.Name -Settings $s | Out-Null
+    Write-Output ("등록: {0}  {1} {2}{3}" -f $t.Name, $t.Days, $t.Time, $(if ($t.Every) { " 부터 $($t.Every)분마다" } else { "" }))
+  }
+}
+# 코드 동기화는 시각이 아니라 로그온에 맞춰 켜고, 시간 제한 없이 계속 돌게 함 (이미 돌고 있으면 새로 안 띄움)
+$sync = "Hynix298-sync"
+Unregister-ScheduledTask -TaskName $sync -Confirm:$false -ErrorAction SilentlyContinue
+if (-not $Remove) {
+  $act = New-ScheduledTaskAction -Execute "$agent\run.bat" -Argument "sync"
+  $trg = @((New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME), (New-ScheduledTaskTrigger -Daily -At "07:00"))
+  $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+       -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName $sync -Action $act -Trigger $trg -Settings $s | Out-Null
+  Write-Output "등록: $sync  로그온 시 + 매일 07:00 (계속 실행)"
+}
+if ($Remove) { Write-Output "모두 삭제했습니다." }

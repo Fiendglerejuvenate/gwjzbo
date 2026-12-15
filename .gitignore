@@ -1,0 +1,24 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+# 비밀 정보는 절대 저장소에 올리지 않기
+.env
+.env.*
+*.key
+secrets/
+kiwoom*.json
+__pycache__/
+.DS_Store
+.token_cache.json
+*.log
+!.env.example
+
+# 에이전트 실행 산출물 (가상환경, 작업 파일)
+.venv/
+agent/work/
+live/last_snapshot.json
+
+# 보고서 빌드 중간 산출물 (PDF 만 커밋)
+reports/*/*_report.html
+reports/week*/*.woff2
+
+# 회고 · 보고서 초안은 공개 저장소에 올리지 않음 (로컬에만)
+reports/drafts/

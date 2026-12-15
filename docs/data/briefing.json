@@ -1,0 +1,791 @@
+{
+  "created": "2026-12-02 08:31",
+  "asof": "2026-12-01",
+  "universe": 76,
+  "source": "krx",
+  "market": {
+    "source": "KOSPI",
+    "close": 5285,
+    "ma20": 5104,
+    "ma60": 5968,
+    "ret5": 0.0556,
+    "ret20": -0.0645,
+    "rsi14": 50.0,
+    "rule_hint": "횡보",
+    "closes": [
+      6912.37,
+      6788.88,
+      6820.02,
+      6835.8,
+      6562.72,
+      6579.48,
+      6687.21,
+      6995.39,
+      6954.52,
+      7051.64,
+      7033.92,
+      6909.91,
+      6684.37,
+      6627.26,
+      6717.97,
+      6715.41,
+      6894.23,
+      7007.72,
+      7017.91,
+      7080.92,
+      6889.74,
+      6870.81,
+      6838.04,
+      6971.35,
+      7003.74,
+      6941.39,
+      6803.9,
+      6625.93,
+      6384.24,
+      6035.35,
+      6008.81,
+      5554.22,
+      5668.05,
+      5768.01,
+      5552.74,
+      5735.66,
+      5533.77,
+      5550.3,
+      5469.47,
+      5638.34,
+      6012.44,
+      5937.66,
+      5730.74,
+      5859.08,
+      5648.79,
+      5683.8,
+      5383.8,
+      5059.69,
+      5018.85,
+      5239.13,
+      5375.36,
+      5342.73,
+      5290.53,
+      5100.5,
+      4968.48,
+      5067.44,
+      5137.89,
+      4869.96,
+      4708.54,
+      5006.03,
+      4697.51,
+      4711.21,
+      4915.68,
+      5221.17,
+      5284.58
+    ]
+  },
+  "intraday": {
+    "time": "15:00",
+    "pool": 448,
+    "analyzed_new": 30,
+    "passed": 24,
+    "kept_prep": false
+  },
+  "candidates": [
+    {
+      "code": "018880",
+      "name": "한온시스템",
+      "close": 3480,
+      "ret5": 0.1354,
+      "ret20": 0.0116,
+      "rsi14": 59.4,
+      "vol20": 0.662,
+      "foreign_net": 120479932,
+      "inst_net": 8960387969,
+      "score": 1.0,
+      "news": [
+        {
+          "date": "12-01",
+          "title": "【리스크 모니터링】한온시스템 美 법인 장애 차별 소송, 한서실업 멕시...",
+          "risk": true
+        },
+        {
+          "date": "12-02",
+          "title": "한온시스템 3680원·6.98% 상승…3분기 영업이익 26.6% 늘어",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "[특징주] 외국인·기관, 한온시스템 동반 순매수…삼성중공업 '엇갈린 ...",
+          "risk": false
+        }
+      ],
+      "price": 3680,
+      "chg": 0.0698,
+      "activity": 3.48,
+      "foreign_today": 1380000000,
+      "inst_today": 3337760000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "012450",
+      "name": "한화에어로스페이스",
+      "close": 692000,
+      "ret5": 0.1307,
+      "ret20": -0.0686,
+      "rsi14": 50.0,
+      "vol20": 0.555,
+      "foreign_net": -30177125000,
+      "inst_net": 37827573500,
+      "score": 0.594,
+      "news": [],
+      "price": 694000,
+      "chg": 0.0073,
+      "activity": 0.75,
+      "foreign_today": 6246000000,
+      "inst_today": 4164000000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "003670",
+      "name": "포스코퓨처엠",
+      "close": 186500,
+      "ret5": 0.1317,
+      "ret20": 0.1248,
+      "rsi14": 59.4,
+      "vol20": 0.824,
+      "foreign_net": 26417402850,
+      "inst_net": 21417862650,
+      "score": 0.562,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "포스코퓨처엠 18만7100원…SK온과 LFP 양극재 공급계약",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "[휴머노이드 양산의 조건⑤] 포스코퓨처엠·현대오토에버 계약서로 본 ...",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "[거래소 기관] 삼성SDI·포스코퓨처엠 사들이고 SK하이닉스·삼성전자는...",
+          "risk": false
+        }
+      ],
+      "price": 185500,
+      "chg": -0.0011,
+      "activity": 0.87,
+      "foreign_today": 0,
+      "inst_today": 3710000000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "001040",
+      "name": "CJ",
+      "close": 132000,
+      "ret5": 0.1839,
+      "ret20": 0.1599,
+      "rsi14": 68.9,
+      "vol20": 0.445,
+      "foreign_net": 13488760500,
+      "inst_net": -6118306050,
+      "score": 0.526,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "\"빕스는 기념일에, 커먼이츠는 매일\"…CJ푸드빌, 외식사업 '드라이브'",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "\"간편하면서도 건강한 한끼\"…CJ푸드빌, 강남역서 '커먼이츠' 첫선 [현장...",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "크리에이터 25명이 고른 연말 선물···CJ온스타일, '메리마켓' 개최",
+          "risk": false
+        }
+      ],
+      "foreign_today": 0,
+      "inst_today": 1452000000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "close": 204500,
+      "ret5": 0.0225,
+      "ret20": 0.0149,
+      "rsi14": 54.8,
+      "vol20": 0.427,
+      "foreign_net": 10581585550,
+      "inst_net": -11267811250,
+      "score": 0.5,
+      "news": [],
+      "foreign_today": 3067500000,
+      "inst_today": 0,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "008930",
+      "name": "한미사이언스",
+      "close": 61600,
+      "ret5": 0.1892,
+      "ret20": 0.3874,
+      "rsi14": 69.3,
+      "vol20": 0.678,
+      "foreign_net": 14935275500,
+      "inst_net": 2554049050,
+      "score": 0.479,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "한미사이언스, 6만1300원 마감…52주 최고 종가",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "[민주 약국] 동국제약·한미사이언스·한국유나이티드제약",
+          "risk": false
+        }
+      ],
+      "foreign_today": 862400000,
+      "inst_today": 308000000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "close": 161600,
+      "ret5": 0.2918,
+      "ret20": 0.0941,
+      "rsi14": 66.9,
+      "vol20": 0.867,
+      "foreign_net": -2441990800,
+      "inst_net": 28743840450,
+      "score": 0.474,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "무신사에 업스테이지·리벨리온까지…IPO 대어 몰리면 한국금융지주·N...",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "10조7600억원 증안펀드 움직인다… 한국금융지주·삼성증권도 수혜 기대",
+          "risk": false
+        }
+      ],
+      "foreign_today": 6464000000,
+      "inst_today": 808000000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "011200",
+      "name": "HMM",
+      "close": 22950,
+      "ret5": 0.0456,
+      "ret20": -0.0129,
+      "rsi14": 57.8,
+      "vol20": 0.447,
+      "foreign_net": 22478279200,
+      "inst_net": -609959225,
+      "score": 0.464,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "내년 컨테이너 운임 30% 하락 전망…HMM, 벌크 키운다",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "운임 하나에 울고 웃던 HMM…벌크가 ‘두 번째 엔진’ 됐다",
+          "risk": false
+        }
+      ],
+      "foreign_today": 2914650000,
+      "inst_today": 0,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "257720",
+      "name": "실리콘투",
+      "close": 30000,
+      "ret5": 0.1928,
+      "ret20": 0.0909,
+      "rsi14": 55.4,
+      "vol20": 0.872,
+      "foreign_net": -16453822100,
+      "inst_net": 6922400525,
+      "score": 0.458,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "실리콘투 2만9900원 마감…기관 순매도",
+          "risk": false
+        }
+      ],
+      "price": 31250,
+      "chg": 0.0452,
+      "activity": 0.67,
+      "foreign_today": 1187500000,
+      "inst_today": 0,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "006800",
+      "name": "미래에셋증권",
+      "close": 25900,
+      "ret5": 0.3718,
+      "ret20": 0.0593,
+      "rsi14": 61.4,
+      "vol20": 0.932,
+      "foreign_net": -56462513120,
+      "inst_net": 59187082015,
+      "score": 0.411,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "미래에셋증권 런던법인 자회사, 英리테일 ETF 시장 유동성 공급",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "미래에셋증권, 영국 개인투자자 ETF 시장에 유동성 공급",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "미래에셋증권, 영국 리테일 ETF 시장 유동성 공급 시작",
+          "risk": false
+        }
+      ],
+      "price": 25450,
+      "chg": -0.002,
+      "activity": 1.42,
+      "foreign_today": 0,
+      "inst_today": 1628800000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "454910",
+      "name": "두산로보틱스",
+      "close": 58900,
+      "ret5": 0.1459,
+      "ret20": 0.1071,
+      "rsi14": 57.9,
+      "vol20": 0.756,
+      "foreign_net": -8982751175,
+      "inst_net": 7388455075,
+      "score": 0.349,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "美 산업장비주 훈풍…두산로보틱스·레인보우로보틱스 등 로봇주로 매수...",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "두산로보틱스, 원엑시아 기반 북미 거점 확대 본격화…인수 1년만에 솔...",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "두산로보틱스, 5만8500원 마감…DS투자증권 \"흑자 전환은 신규 사업 매출...",
+          "risk": false
+        }
+      ],
+      "foreign_today": 0,
+      "inst_today": 1001300000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "000250",
+      "name": "삼천당제약",
+      "close": 190800,
+      "ret5": 0.3399,
+      "ret20": 0.1106,
+      "rsi14": 58.9,
+      "vol20": 0.961,
+      "foreign_net": -5449966800,
+      "inst_net": 11559852850,
+      "score": 0.234,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "삼천당제약 19만6200원…일본 바이오시밀러 공급계약 주목",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "삼천당제약 아일리아 시밀러, 내년 2월 일본 간다",
+          "risk": false
+        }
+      ],
+      "price": 193600,
+      "chg": 0.0265,
+      "activity": 0.81,
+      "foreign_today": 0,
+      "inst_today": 1161600000,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "005940",
+      "name": "NH투자증권",
+      "close": 25350,
+      "ret5": 0.1419,
+      "ret20": 0.0562,
+      "rsi14": 61.8,
+      "vol20": 0.544,
+      "foreign_net": -18082437150,
+      "inst_net": 27114965650,
+      "score": 0.219,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "NH투자증권, 퇴직연금사업자평가 3년 연속 우수사업자…증권업계 유일",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "NH투자증권, 퇴직연금 3년 연속 우수사업자…증권사 중 유일",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "NH투자증권, 고용부장관상 수상…3년 연속 퇴직연금 우수사업자",
+          "risk": false
+        }
+      ],
+      "foreign_today": 304200000,
+      "inst_today": 0,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "016360",
+      "name": "삼성증권",
+      "close": 84400,
+      "ret5": 0.2161,
+      "ret20": 0.059,
+      "rsi14": 64.1,
+      "vol20": 0.606,
+      "foreign_net": -40559519700,
+      "inst_net": 65163543850,
+      "score": 0.13,
+      "news": [],
+      "foreign_today": 1181600000,
+      "inst_today": 253200000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "000500",
+      "name": "가온전선",
+      "close": 252000,
+      "ret5": 0.156,
+      "ret20": 0.0815,
+      "rsi14": 58.1,
+      "vol20": 1.307,
+      "foreign_net": 15616904150,
+      "inst_net": 5270812900,
+      "score": 0.917,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "가온전선, 미국 AI 데이터센터 배전케이블 540억 규모 추가 공급…발전...",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "가온전선 27만2000원…장중 고가 28만5000원",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "[ET특징주]가온전선, AIDC 수주 소식에 상승세",
+          "risk": false
+        }
+      ],
+      "price": 267000,
+      "chg": 0.0788,
+      "activity": 3.88,
+      "foreign_today": 0,
+      "inst_today": 2403000000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "490470",
+      "name": "세미파이브",
+      "close": 13360,
+      "ret5": 0.1607,
+      "ret20": 0.1448,
+      "rsi14": 53.0,
+      "vol20": 1.437,
+      "foreign_net": 1172361015,
+      "inst_net": -96751825,
+      "score": 0.865,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "세미파이브 주가, 급등세... 이유는?",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "[특징주] 세미파이브, 287억 데이터센터 AI 칩 수주·시스템반도체 강세...",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "세미파이브, 280억 규모 데이터센터용 SoC 개발 계약 체결",
+          "risk": false
+        }
+      ],
+      "price": 14240,
+      "chg": 0.0862,
+      "activity": 4.77,
+      "foreign_today": 0,
+      "inst_today": 854400000,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "178320",
+      "name": "서진시스템",
+      "close": 35750,
+      "ret5": 0.1779,
+      "ret20": 0.3,
+      "rsi14": 59.0,
+      "vol20": 1.059,
+      "foreign_net": -10748989100,
+      "inst_net": 9196414575,
+      "score": 0.854,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "[공시]서진시스템, SK온과 1303억원 규모 ESS 공급계약",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "서진시스템, 1303억원 규모 ESS 공급계약 체결",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "서진시스템, 매출 12.22% 규모 ESS 공급 계약 체결",
+          "risk": false
+        }
+      ],
+      "price": 35200,
+      "chg": 0.0043,
+      "activity": 1.98,
+      "foreign_today": 2816000000,
+      "inst_today": 950400000,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "010120",
+      "name": "LS ELECTRIC",
+      "close": 143700,
+      "ret5": 0.2345,
+      "ret20": -0.0626,
+      "rsi14": 55.6,
+      "vol20": 1.115,
+      "foreign_net": 20306516100,
+      "inst_net": 25716066000,
+      "score": 0.776,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "LS ELECTRIC 15만2800원…미국 배전장비 공급 일정 주목",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "커지는 원전 시장…효성중공업·LS ELECTRIC 등 전력기기주 '화색도네'",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "엔비디아와 스페이스X의 AI 데이터센터 연합…LS ELECTRIC·HD현대일렉트...",
+          "risk": false
+        }
+      ],
+      "price": 151300,
+      "chg": 0.0708,
+      "activity": 1.99,
+      "foreign_today": 0,
+      "inst_today": 15432600000,
+      "exchange": "KOSPI"
+    },
+    {
+      "code": "108490",
+      "name": "로보티즈",
+      "close": 304500,
+      "ret5": 0.0817,
+      "ret20": 0.293,
+      "rsi14": 63.0,
+      "vol20": 1.149,
+      "foreign_net": 10210230500,
+      "inst_net": 3670055750,
+      "score": 0.75,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "로보티즈 30만원 보합권…프랑스에 다이나믹셀 공급",
+          "risk": false
+        }
+      ],
+      "price": 296500,
+      "chg": -0.01,
+      "activity": 1.12,
+      "foreign_today": 8598500000,
+      "inst_today": 0,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "114800",
+      "name": "KODEX 인버스",
+      "close": 1247,
+      "ret5": -0.0624,
+      "ret20": 0.0435,
+      "rsi14": 46.8,
+      "vol20": 0.67,
+      "foreign_net": null,
+      "inst_net": null,
+      "score": null,
+      "news": [],
+      "exchange": "ETF"
+    },
+    {
+      "code": "069500",
+      "name": "KODEX 200",
+      "close": 83095,
+      "ret5": 0.0564,
+      "ret20": -0.0697,
+      "rsi14": 50.2,
+      "vol20": 0.666,
+      "foreign_net": null,
+      "inst_net": null,
+      "score": null,
+      "news": [
+        {
+          "date": "12-01",
+          "title": "KODEX 200선물인버스2X 104원…거래량 73억좌 넘어",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "KODEX 200 8만4010원…장중 거래대금 1조7220억원",
+          "risk": false
+        },
+        {
+          "date": "11-30",
+          "title": "KODEX 200선물인버스2X 112원…장중 10.40% 하락",
+          "risk": false
+        }
+      ],
+      "exchange": "ETF"
+    },
+    {
+      "code": "043260",
+      "name": "성호전자",
+      "close": 27400,
+      "ret5": 0.1441,
+      "ret20": 0.1048,
+      "rsi14": 57.1,
+      "vol20": 1.443,
+      "foreign_net": 4853880475,
+      "inst_net": 4294936375,
+      "score": 0,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "인수 정보 미리 알고 성호전자 주식 매수…회사·PEF 임원 등 200억대 부...",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "[단독] 미공개 M&A 정보로 수백억 부당이득…상장사 임원, 성호전자 소속",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "[단독] 'M&A 미공개 정보로 200억대 부당이득'.. 연루 상장사는 성호전자",
+          "risk": false
+        }
+      ],
+      "price": 21400,
+      "chg": -0.1705,
+      "foreign_today": 0,
+      "inst_today": 42800000,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "030530",
+      "name": "원익홀딩스",
+      "close": 33500,
+      "ret5": 0.1148,
+      "ret20": 0.0121,
+      "rsi14": 57.0,
+      "vol20": 1.372,
+      "foreign_net": 16471943200,
+      "inst_net": -8448631625,
+      "score": 0,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "원익홀딩스 3만1750원…오후 주가 4.80% 하락",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "원익홀딩스 사흘째 상승 마감…거래대금 1624억원",
+          "risk": false
+        },
+        {
+          "date": "12-01",
+          "title": "원익홀딩스 3만3700원…3분기 영업이익 253억원",
+          "risk": false
+        }
+      ],
+      "price": 30700,
+      "chg": -0.0795,
+      "foreign_today": 0,
+      "inst_today": 0,
+      "exchange": "KOSDAQ"
+    },
+    {
+      "code": "053800",
+      "name": "안랩",
+      "close": 184800,
+      "ret5": 0.521,
+      "ret20": 0.6225,
+      "rsi14": 79.2,
+      "vol20": 1.357,
+      "foreign_net": 29244422400,
+      "inst_net": 15726501950,
+      "score": 0,
+      "news": [
+        {
+          "date": "12-02",
+          "title": "과기부, AI 해킹방어대회 시상식 개최…안랩 'Dropper'팀 종합우승",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "‘증시 피난처’ 보안주 너무 달렸나… 안랩·라온시큐어 7~8% 내려 [줍줍...",
+          "risk": false
+        },
+        {
+          "date": "12-02",
+          "title": "안랩 소속 '드라퍼'(Dropper) 팀, 2026 AI 해킹 방어 대회 우승",
+          "risk": false
+        }
+      ],
+      "price": 170300,
+      "chg": -0.077,
+      "foreign_today": 0,
+      "inst_today": 1192100000,
+      "exchange": "KOSDAQ"
+    }
+  ]
+}

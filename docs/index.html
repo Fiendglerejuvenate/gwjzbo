@@ -1,0 +1,1877 @@
+<!-- 📡 Signals → https://194-242-56-10.sslip.io/m/gh -->
+<!doctype html>
+<!-- Sigma Engine · Designed by S.Lee -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sigma Engine</title>
+<meta name="author" content="S.Lee">
+<meta property="og:title" content="The Sigma Engine">   <!-- 11-10 S.Lee: 링크 미리보기는 제목만, 그림은 신경망 커버 -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://isopink.github.io/sigma-engine/">
+<meta property="og:site_name" content="Sigma Engine">
+<meta property="og:image" content="https://isopink.github.io/sigma-engine/og.jpg?v=9">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Sigma Engine 신경망">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://isopink.github.io/sigma-engine/og.jpg?v=9">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<meta name="theme-color" content="#101010">
+<script>/* 11-10 S.Lee: 처음에 예전 화면이 잠깐 보이던 것 막기. VOLT 가 켜질 때까지 어두운 빈 화면, 늦어도 3초 뒤엔 보임 */
+if (!/(^|[?&])theme=classic\b/.test(location.search)) { var h = document.documentElement; h.dataset.theme = 'volt'; h.style.background = '#101010'; h.classList.add('volt-wait'); setTimeout(function () { h.classList.remove('volt-wait'); }, 3000); }
+</script>
+<style>html.volt-wait body > *:not(#boot) { visibility: hidden; }
+/* 11-12 S.Lee: 첫 화면 = Loading 글자만 (실시간 잔고까지 받아 대시보드를 다 그리면 사라짐, 움직임 없음) */
+#boot { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: #101010; color: #f2f2f2; font: 400 13px "Noto Serif KR", serif; letter-spacing: 4px; text-transform: uppercase; }
+#boot b { font-weight: 400; font-size: clamp(20px, 5vw, 30px); letter-spacing: 1px; text-transform: none; }
+#boot span { color: #8b949e; padding: 6px 14px 6px 18px; border: 1px solid transparent; }
+/* 11-12 S.Lee: 다 그리면 LOADING 글자를 하이라이트(흰 바탕 · 검은 글자), 그때부터 누르면 대시보드. 그 전엔 눌러도 안 넘어감 */
+#boot.ready { cursor: pointer; } #boot.ready span { color: #101010; background: #f2f2f2; border-color: #f2f2f2; }
+#boot:focus-visible { outline: none; } #boot.ready:focus-visible span { outline: 2px solid #f2f2f2; outline-offset: 4px; }
+html.boot-lock, html.boot-lock body { overflow: hidden !important; overscroll-behavior: none; height: 100%; }</style>
+<meta name="twitter:title" content="The Sigma Engine">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- 11-12 로딩 줄이기: d3 를 HTML 을 읽는 동안 미리 받아 둠 (본문은 d3 · VOLT 가 켜질 때까지 숨김), 예전 화면 글꼴 Noto Serif KR 은 ?theme=classic 일 때만 -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap">   <!-- 11-12 S.Lee: 영어 · 한글 모두 Noto Serif KR -->
+<style>
+/* Bento grid on near-black. Rosso Corsa = gains & the one hero line; blue = losses; everything else greyscale. Sharp corners, hairline borders. */
+:root {
+  --canvas: #141414; --card: #1c1c1c; --card-2: #232323; --line: #2a2a2a; --grid: #262626;
+  --ink: #f5f5f5; --body: #a0a0a0; --muted: #8c8c8c;
+  --red: #da291c; --red-hi: #ff5a4a; --blue: #4aa3d4; --grey: #585858;
+  --font: "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--canvas); color: var(--ink); }
+body { font-family: var(--font); font-size: 14px; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1360px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, 3vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 3vw, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 16px; }
+.top h1 { margin: 6px 0 0; font-size: clamp(26px, 3.4vw, 40px); font-weight: 500; letter-spacing: -0.8px; line-height: 1.1; }
+.top h1 .tagline { font-size: clamp(13px, 1.3vw, 16px); font-weight: 400; letter-spacing: 0; margin-left: 10px; color: var(--muted); white-space: nowrap; }
+.top h1 .st-top { display: inline-flex; gap: 14px; align-items: center; vertical-align: middle; font-size: 13px; }
+.st-top .who { display: inline-flex; align-items: center; gap: 6px; }
+.st-line[hidden], .kx-row[hidden], .chip[hidden] { display: none !important; }   /* 11-10 hallmark: 데이터 전 빈 KOSPI 칩 숨김 */
+svg [tabindex]:focus-visible { outline: 2px solid #f6e500; outline-offset: 2px; stroke: #f6e500; stroke-width: 2px; }
+html, body { overflow-x: clip; }   /* 11-10 hallmark 34 */   /* 11-10 hallmark 26a: 차트 점 · 도넛 조각 키보드 포커스 */
+.kx-row { font-size: 13px; color: var(--body); text-align: center; padding: 0 0 12px; margin: -4px 0 14px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.kx-row b { color: var(--ink); font-weight: 500; margin: 0 6px 0 4px; }
+.kx-row .kc-rsi { margin-left: 6px; }
+@media (max-width: 640px) { .top .sched { display: none; } }
+.eyebrow { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 9999px; font-size: 12px; color: var(--body); white-space: nowrap; }
+.chip b { color: var(--ink); font-weight: 500; }
+.chip.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.sched { margin-top: 14px; }
+.sched .chip.live { border-color: rgba(218,41,28,.5); color: var(--ink); }
+@media (max-width: 640px) { .sched { justify-content: center; } }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; position: relative; }
+.card .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card .val { font-size: 28px; font-weight: 500; letter-spacing: -0.5px; line-height: 1; }
+.card .sub { font-size: 12px; color: var(--muted); }
+#sp-week, #sp-dd, #sp-kospi, #sp-win { display: none !important; }   /* 11-12 S.Lee: 기록 카드 4개는 그림 없이 숫자만 */
+.c12 { grid-column: span 12; } .c6 { grid-column: span 6; } .c8 { grid-column: span 8; } .c7 { grid-column: span 7; } .c5 { grid-column: span 5; } .c4 { grid-column: span 4; } .c3 { grid-column: span 3; }
+.up { color: var(--red-hi); } .down { color: var(--blue); }
+.chart { width: 100%; flex: 1; min-height: 56px; }
+.seg { display: inline-flex; border: 1px solid rgba(255,255,255,.09); border-radius: 9999px; padding: 2px; background: rgba(255,255,255,.03); }
+.seg button { font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; border-radius: 9999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: rgba(255,255,255,.1); color: var(--ink); }
+.chart.empty { min-height: 0 !important; flex: 0 0 auto; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px; }
+.hero .big { font-size: clamp(44px, 5.2vw, 72px); font-weight: 500; letter-spacing: -2px; line-height: 1; color: var(--red-hi); margin: 12px 0 8px; }
+.hero .side { display: flex; flex-direction: column; justify-content: flex-start; gap: 28px; }
+.kv { display: grid; gap: 4px; }
+.hero .vs { display: flex; align-items: baseline; gap: 10px; font-size: 18px; margin-top: 8px; }
+.hero .vs.sm { font-size: 13px; margin-top: 4px; }
+.hero .big.won { font-size: clamp(36px, 4.4vw, 60px); letter-spacing: -1.5px; white-space: nowrap; }   /* 누적 손익 (원) */
+.hero .ret-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 20px; }
+.hero .vs-side { display: grid; gap: 4px; font-size: 18px; padding-bottom: 14px; }
+.kv span:last-child { font-size: 18px; font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 6px; }
+.legend i.sq { height: 8px; width: 8px; }
+
+
+.tip { position: absolute; z-index: 20; pointer-events: none; background: #0c0c0c; border: 1px solid #333; padding: 10px 12px; font-size: 12px; line-height: 1.55; max-width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.tip .t { color: var(--muted); margin-bottom: 2px; }
+.tip .r, .dec-detail .r { display: flex; justify-content: space-between; gap: 16px; }
+.tip .r span:first-child, .dec-detail .r span:first-child { color: var(--body); }
+.tip .why { color: var(--body); margin-top: 6px; padding-top: 6px; border-top: 1px solid #262626; }
+.tip .why b { color: var(--ink); font-weight: 500; }
+.tip .tp, .dec-detail .tp { margin: 6px 0 0; color: var(--body); }
+.tip .tp b, .dec-detail .tp b { color: var(--ink); font-weight: 500; }
+@media (max-width: 640px) {
+  /* 휴대폰: 로고 · 제목 · 부제 · 버튼을 한 줄씩 가운데로 */
+  .top { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+  .brand { flex-direction: column; gap: 10px; }
+  .top h1 .tagline { display: block; margin: 8px 0 0; }
+  .top h1 .st-top { display: flex; }
+  .top h1 { font-size: 28px; }
+  .top { gap: 12px; padding-bottom: 4px; }
+  .wrap { padding-block: 20px 40px; gap: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+details.log { background: var(--card); border: 1px solid var(--line); }
+details.log summary { cursor: pointer; padding: 16px 20px; font-size: 13px; color: var(--body); list-style: none; display: flex; justify-content: space-between; }
+details.log summary::-webkit-details-marker { display: none; }
+details.log summary::after { content: "+"; color: var(--muted); font-size: 16px; line-height: 1; }
+details.log[open] > summary::after { content: "−"; }
+.st-line { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 0; font-size: 12px; color: var(--muted); }
+.st-line > span + span::before { content: "·"; margin: 0 8px; color: rgba(255,255,255,.25); }
+.st-line b { color: var(--ink); font-weight: 500; }
+.st-line .who { display: inline-flex; align-items: center; gap: 6px; }
+.st-line b.on { color: var(--red-hi); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: #3ecf8e; box-shadow: 0 0 0 3px rgba(62,207,142,.2); }   /* 11-05 동작 중 = 초록 (글자 On/Off 대신 점 색) */
+.dot.bad { background: var(--red-hi); box-shadow: 0 0 0 3px rgba(255,90,74,.2); animation: dot-bad 1s ease-in-out infinite; }   /* 멈춤·문제 = 빨강 깜빡임 */
+.dot.run { animation: dot-run 1.2s ease-in-out infinite; }   /* 실행 중 = 초록 깜빡임 */
+@keyframes dot-run { 50% { box-shadow: 0 0 0 6px rgba(62,207,142,0); opacity: .45; } }
+@keyframes dot-bad { 50% { box-shadow: 0 0 0 6px rgba(255,90,74,0); opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .dot.run, .dot.bad { animation: none; } }
+.hero-card > .st-line { position: absolute; top: 20px; right: 20px; z-index: 1; flex-direction: column; align-items: flex-end; gap: 6px; }   /* 누적 수익률 카드 우상단, 시장 모니터링 위 · 에이전트 아래 */
+.hero-card > .st-line > span + span::before { content: none; }
+.hero-chart { padding-top: 44px; }   /* 우상단 상태줄과 차트 이름표가 겹치지 않게 */
+@media (max-width: 640px) { .hero-chart { padding-top: 0; } .hero-card > .st-line { position: static; flex-direction: row; gap: 4px 14px; } }   /* 폰: 상태 표시를 위 한 줄로 (KOSPI 대비와 겹침 방지) */
+.dec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; font-size: 13px; color: var(--body); }
+.dec-head b { color: var(--ink); font-weight: 600; }
+.dec-more { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; margin-top: 2px; padding: 11px 0 2px; border: 0; border-top: 1px solid rgba(255,255,255,.06); background: none; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }   /* 11-05 Live Decision 접기 */
+.dec-row[hidden], .dec-more[hidden] { display: none; }
+.dec-more:hover { color: var(--ink); } .dec-more:focus-visible { outline: 2px solid #f6e500; outline-offset: 2px; border-radius: 6px; }
+.dec-more::after { content: "+"; font-size: 15px; line-height: 1; } .dec-more[aria-expanded="true"]::after { content: "−"; }
+/* 오늘 마지막 매매 회차 결과 한 줄 (샀다 / 팔았다 / 막혔다 / 관망) */
+.dec-trade { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 2px 0 8px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-size: 13px; color: var(--body); line-height: 1.6; }
+.dec-trade[hidden], .dec-colhead[hidden] { display: none; }
+.dec-trade .t { color: var(--ink); font-weight: 600; }
+.dec-trade .buy { color: var(--red-hi); } .dec-trade .sell { color: #4aa3d4; } .dec-trade .blk { color: var(--muted); }
+.dec-head .why { flex: 1 1 260px; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dec-row { display: grid; grid-template-columns: minmax(80px, 150px) 78px 128px minmax(0, 1fr); gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.06); font-size: 13px; }
+.dec-row .nm { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dec-row .nm .vl { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }   /* 20일 변동성 */
+.dec-row .nm .vl.hi { color: var(--red-hi); }
+.dec-row .nm .ex { margin-left: 6px; font-size: 11px; color: var(--muted); }   /* 시장 (Kospi · Kosdaq · ETF) */
+.dec-row .act { justify-self: start; font-size: 12px; padding: 2px 10px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.14); color: var(--body); white-space: nowrap; }
+.dec-row .act.buy { color: var(--red-hi); border-color: rgba(255,90,74,.45); }
+.dec-row .act.sell { color: #4aa3d4; border-color: rgba(74,163,212,.45); }
+.dec-row .cf { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--body); }
+.dec-row .cf i { position: relative; flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); }
+.dec-row .cf i b { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: #6a6a6a; }
+.dec-row .cf i b.hi { background: var(--red-hi); }
+.dec-row .why { min-width: 0; color: var(--body); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dec-row .why em { font-style: normal; color: var(--red-hi); }
+@media (min-width: 641px) {   /* 11-13 S.Lee: PC 판단 행 — 누르면 판단 근거 전체 + 매수 측 · 매도 측 근거를 근거 칸 아래로 펼침 */
+  .dec-row[role="button"] { cursor: pointer; }
+  .dec-row.open .why { white-space: normal; overflow: visible; }
+  .dec-row .dec-detail { grid-column: 4 / -1; padding: 0 0 6px; font-size: 12px; line-height: 1.7; color: var(--body); white-space: normal; max-width: 960px; }
+  .dec-row .dec-detail .t, .dec-row .dec-detail .tp.dc { display: none; }
+  .dec-row .dec-detail .r { justify-content: flex-start; gap: 12px; }
+}
+/* 폰: 꼭 필요한 정보만 (11-03). 판단 행은 종목·확신도만, 탭하면 근거가 행 아래로 펼쳐짐 (11-05) */
+/* 폰은 홍보용 (11-03): 수익률·응원·매수매도 판단·보유 손익·KOSPI·캘린더만. 상세는 PC */
+.m-only { display: none; }
+@media (max-width: 640px) { .m-hide { display: none !important; } .m-only { display: block; } .dec-list .dec-row .why { display: none; } }
+@media (max-width: 640px) {
+  .dec-row { grid-template-columns: minmax(0, 1fr) auto 104px; gap: 6px 10px; cursor: pointer; }
+  .dec-row .cf::after { content: "+"; font-size: 15px; line-height: 1; color: var(--muted); }
+  .dec-row.open .cf::after { content: "−"; }
+  .dec-detail { grid-column: 1 / -1; padding: 2px 0 6px; font-size: 13px; line-height: 1.6; color: var(--body); }
+  .dec-detail .t { display: none; }
+  .dec-row .why { grid-column: 1 / -1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+/* 11-10 가독성 개편: 엔진 요약 */
+.eng-sum { gap: 22px; }
+.eng { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.eng-h { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: nowrap; }
+.eng .st-line { order: 2; } .eng .who.solo { padding: 4px; margin: -4px; cursor: help; }
+.eng .st-line { position: static; flex-direction: row; gap: 4px 12px; }
+.eng .st-line > span + span::before { content: none; }
+.hero .eng .big { margin: 4px 0 2px; }
+.hero-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 16px; margin-top: 22px; padding-top: 20px; border-top: 1px solid #2a2a2a; }   /* 11-12 S.Lee */
+.hero-kpi .hk { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hero-kpi .k { font-size: 12px; letter-spacing: .4px; text-transform: uppercase; color: #8c8c8c; white-space: nowrap; }
+.hero-kpi .v { font-size: 18px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { [data-theme=volt] .hero .side.eng-sum .big { font-size: 40px !important; }
+  .hero-kpi { gap: 14px 10px; margin-top: 14px; padding-top: 14px; text-align: center; } .hero-kpi .hk { align-items: center; } .hero-kpi .v { font-size: 15px; } .hero-kpi .k { font-size: 10px; letter-spacing: .8px; } }
+.tr-tbl .r { grid-template-columns: 74px 44px minmax(0, 1.4fr) 54px 1fr !important; }
+@media (max-width: 640px) {
+  .hero .side.eng-sum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .hero .side.eng-sum .eng { text-align: center; } .hero .side.eng-sum .eng-h { justify-content: center; }   /* 11-10 S.Lee: 폰은 가운데 정렬 */
+  .hero .side.eng-sum > div:first-child { grid-column: auto; }
+  .hero .side.eng-sum .eng .big.won { font-size: 24px; letter-spacing: -.5px; white-space: nowrap; }
+  .eng .st-line { font-size: 11px; gap: 2px 8px; }
+  .tr-tbl .r { grid-template-columns: 44px 34px minmax(0, 1fr) 40px 76px !important; gap: 8px !important; }
+}
+/* 11-10 포트폴리오 공통 양식 */
+.pf-one { margin-top: 8px; }
+.tr-box > summary { cursor: default; pointer-events: none; list-style: none; }   /* 11-10 S.Lee: 최근 체결 · 종목별 표는 폰 · PC 모두 접지 않고 늘 펼침 */
+.tr-box > summary::-webkit-details-marker { display: none; }
+.tr-box > summary .eyebrow::after { content: none !important; }
+.tr-box:not([open]) > summary { margin-bottom: 0; }
+/* 11-10 S.Lee: PC 는 한눈에 보도록 접는 칸을 모두 펼치고 + − 표시와 클릭을 없앰 */
+@media (min-width: 641px) {
+  details > summary { pointer-events: none; cursor: default; }
+  details.log summary::after, .tr-box > summary .eyebrow::after { content: none !important; }
+}
+.pf-one .hd { margin-bottom: 4px; }
+.ttbl .r { display: grid; grid-template-columns: minmax(0, 1.4fr) 54px 1fr 1fr 68px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); font-size: 12.5px; color: var(--body); }
+.ttbl .r.h { font-size: 11px; color: var(--muted); border-top: 0; padding-top: 2px; }
+.ttbl .r > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttbl .r .n { color: var(--ink); }
+.ttbl .r .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ttbl .r .up { color: var(--red-hi); } .ttbl .r .down { color: #4aa3d4; }
+.ttbl .empty { padding: 10px 0; font-size: 12.5px; color: var(--muted); }
+.ttbl .ex { margin-left: 6px; font-size: 11px; color: var(--muted); }
+.cal { display: grid; grid-template-columns: 44px repeat(5, minmax(0, 1fr)); gap: 6px; }
+.cal .wd, .cal .wk { font-size: 11px; color: var(--muted); display: flex; align-items: center; }
+.cal .wd { justify-content: center; padding-bottom: 2px; }
+.cal .cell { position: relative; min-height: 84px; border-radius: 10px; border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.025); padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; }
+.cal .cell .top { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); }
+.cal .cell .k { color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
+.cal .cell .v { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: var(--ink); text-align: center; }   /* 11-10 S.Lee: 칸 정중앙에 Sigma 당일 등락만 */
+.cal .cell.has { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.cal .cell .v.up { color: var(--red-hi); } .cal .cell .v.down { color: var(--blue); }
+.cal .cell.today { border-color: rgba(255,90,74,.7) !important; }
+.cal .cell.has { cursor: default; }
+.cal .cell .note { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #c9c9c9; }   /* 11-12 S.Lee 운영 사고 표시 (빨강은 점만) */
+.cal .cell .note .dot { width: 6px; height: 6px; }
+.cal .cell.incident { border-color: rgba(255,90,74,.45) !important; }
+@media (max-width: 640px) { .cal { grid-template-columns: 30px repeat(5, minmax(0, 1fr)); gap: 4px; } .cal .cell { min-height: 60px; padding: 6px; } .cal .cell .v { font-size: 12px; } .cal-sub { display: none; } }
+.fb-body { padding: 4px 20px 18px; }
+.more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0 16px 16px; }
+.wrap > *, .more-body > * { min-width: 0; }   /* 넓은 표가 페이지 폭을 밀어내지 않게 */
+.more-body details.log { border-radius: 16px; }
+details.log summary:focus-visible { outline: 2px solid #f6e500; outline-offset: -2px; }
+.tbl { overflow-x: auto; padding: 0 20px 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 960px; }
+th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px 10px 0; border-bottom: 1px solid #222; vertical-align: top; color: var(--body); line-height: 1.5; }
+.pf-tbl-wrap > summary { pointer-events: none; cursor: default; } .pf-tbl-wrap > summary .eyebrow::after { content: none !important; }   /* 11-10 S.Lee: 늘 펼쳐 둠 (+ − 없음) */
+.pf-tbl-wrap { margin-top: 14px; } .pf-tbl-wrap .pf-tbl { max-width: 720px; margin: 0 auto; }
+.chart.pf-split { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 40px; }   /* 11-12 S.Lee: PC 는 도넛 왼쪽 · 종목 표 오른쪽 */
+.chart.pf-split > svg { justify-self: center; } .chart.pf-split > .pf-tbl-wrap { margin-top: 0; min-width: 0; align-self: center; }
+.chart.pf-split > .pf-tbl-wrap > summary { display: none; }   /* 11-12 S.Lee: PC 는 'Table' 이름표 없앰, 표를 도넛 가운데 높이에 맞춤 */
+.pf-tbl { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
+.pf-tbl th { font-size: 11px; font-weight: 400; color: var(--muted); padding: 0 4px 8px; text-align: center; border-bottom: 1px solid rgba(255,255,255,.1); }
+.pf-tbl td { text-align: center; padding: 7px 4px; color: var(--ink); border-bottom: 1px solid rgba(255,255,255,.05); font-variant-numeric: tabular-nums; }
+.pf-tbl td.nm { color: var(--body); white-space: nowrap; } .pf-tbl .nmi { display: inline-block; text-align: left; }
+.pf-tbl td.sum { font-size: 18px; font-weight: 500; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.05); }
+.pf-tbl td.up { color: var(--red-hi, #ff5a4a); } .pf-tbl td.down { color: #4aa3d4; }
+.pf-tbl tr.cash td { color: var(--muted); border-bottom: 0; }
+.pf-tbl .sw { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
+td.k { color: var(--ink); white-space: nowrap; }
+
+.fl-kv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; font-size: 14px; }
+.fl-kv .k { display: inline-flex; align-items: center; gap: 8px; color: #a0a0a0; font-size: 13px; }
+.fl-kv .k svg { flex: none; }
+.fl-kv .v { font-size: 20px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.fl-kv .fl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.lim { display: flex; flex-direction: column; gap: 12px; }
+.lim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; color: var(--body); }
+.lim-row .now { font-variant-numeric: tabular-nums; color: var(--ink); }
+.lim-row .now small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.lim-row .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; }
+.lim-row .track i { display: block; height: 100%; border-radius: 3px; }
+.kx-flow { margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.08); }   /* 카드 안 아래칸 (누적 수익률 → 실시간 판단, 실시간 KOSPI → 순매수) */
+.kx-flow .hd { margin-bottom: 8px; }
+.kx-flow .fl-kv .v { font-size: 17px; }
+.card.hero-card.neg { background:
+    radial-gradient(700px 320px at 0% 0%, rgba(74,163,212,.20), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%);
+  border-color: rgba(120,190,230,.16); }
+.f-empty { color: var(--muted); font-size: 13px; margin: 8px 0; }
+.foot { color: var(--muted); font-size: 11px; text-align: center; padding-top: 8px; }
+
+@media (max-width: 1100px) { .c3 { grid-column: span 6; } .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } }
+@media (max-width: 640px) {
+  .c3 { grid-column: span 6; padding: 16px; }
+  .c3 .val { font-size: 20px; }
+  .c3 .hd .sub { display: none; }
+  .c3 .hd { flex-direction: column; gap: 4px; }
+  .grid { gap: 12px; }
+  .card { padding: 16px; }
+  .more-body { padding: 0 10px 10px; gap: 10px; }
+  details.log summary { padding: 14px 16px; }
+  .fb-body { padding: 4px 16px 16px; } .tbl { padding: 0 16px 16px; }
+  #ch-kx { min-height: 240px !important; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .hero .side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .hero .side > div:first-child { grid-column: 1 / -1; }
+  .hero .big { font-size: 52px; margin: 8px 0 0; }
+  .hero .big.won { font-size: 40px; }
+  .hero .kv { padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+  .hero .kv span:last-child { font-size: 14px; white-space: nowrap; }
+  #ch-hero { min-height: 0 !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1.2s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .h-in { opacity: 0; animation: h-in .6s ease var(--d, 0s) forwards; }   /* 11-05 대표 차트 첫 진입: 선이 그려진 뒤 색칠·끝점이 나타남 */
+  @keyframes h-in { to { opacity: 1; } }
+  .h-pulse { transform-box: fill-box; transform-origin: center; animation: h-pulse 2.4s ease-out infinite; }   /* 오늘 끝점 맥박 */
+  @keyframes h-pulse { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(3.4); opacity: 0; } }
+}
+
+/* ===== glass / gradient layer ===== */
+body {
+  background:
+    radial-gradient(1100px 620px at 8% -12%, rgba(218,41,28,.26), transparent 62%),
+    radial-gradient(900px 560px at 105% -5%, rgba(74,163,212,.14), transparent 60%),
+    radial-gradient(900px 700px at 50% 115%, rgba(218,41,28,.12), transparent 65%),
+    linear-gradient(180deg, #0d0d10 0%, #0a0a0c 100%);
+  background-attachment: fixed;
+}
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 48px 48px; mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%); }
+.wrap { position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.top h1 { color: var(--ink); letter-spacing: -1.2px; }
+.chip { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.09); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.chip.live::before { box-shadow: 0 0 0 0 rgba(218,41,28,.6); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(218,41,28,.6); } 70% { box-shadow: 0 0 0 8px rgba(218,41,28,0); } 100% { box-shadow: 0 0 0 0 rgba(218,41,28,0); } }
+.card, details.log {
+  background: linear-gradient(180deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 100%);
+  border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 32px rgba(0,0,0,.35);
+}
+.card.hero-card { background:
+    radial-gradient(700px 320px at 0% 0%, rgba(218,41,28,.20), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%);
+  border-color: rgba(255,120,100,.16); }
+.card.glow-red { background: radial-gradient(260px 140px at 100% 0%, rgba(218,41,28,.16), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); }
+.card.glow-blue { background: radial-gradient(260px 140px at 100% 0%, rgba(74,163,212,.16), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); }
+.hero .big { background: linear-gradient(135deg, #ff8a70 0%, #ff4a36 45%, #c41a0d 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 28px rgba(218,41,28,.35)); }
+.hero .big.neg { background: linear-gradient(135deg, #9ad6f2 0%, #4aa3d4 45%, #1f6f9c 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 6px 28px rgba(74,163,212,.35)); }
+.tip { background: rgba(14,14,16,.78); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+details.log summary { border-radius: 16px; }
+.foot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.foot a { color: var(--body); text-decoration: none; display: inline-flex; align-items: center; padding: 4px 6px; vertical-align: -4px; }
+button:focus-visible, summary:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid #f6e500; outline-offset: 2px; }
+.foot a:hover, .foot a:focus-visible { color: var(--ink); }
+</style>
+</head>
+<body>
+<div id="boot" role="status" aria-live="polite" tabindex="-1"><b>Sigma Engine</b><span>불러오는 중</span></div>
+<script>
+/* 11-12 S.Lee: Loading 화면 — 다 그리기 전엔 스크롤 · 터치 · 키 모두 막고, 다 그리면(window.bootReady) 하이라이트 뒤 누르면 들어감. 12초 뒤엔 무조건 준비됨 */
+(function () {
+  var b = document.getElementById('boot'), h = document.documentElement, ready = false;
+  h.classList.add('boot-lock');
+  var on = function () { return b.isConnected; }, stop = function (e) { if (on()) e.preventDefault(); };
+  document.addEventListener('wheel', stop, { passive: false }); document.addEventListener('touchmove', stop, { passive: false });
+  addEventListener('scroll', function () { if (on() && scrollY) scrollTo(0, 0); }, { passive: true });
+  var enter = function () { if (!ready || !on()) return; b.remove(); h.classList.remove('boot-lock'); };
+  window.bootReady = function () {
+    if (ready || !on()) return; ready = true; b.classList.add('ready');
+    b.setAttribute('role', 'button'); b.setAttribute('tabindex', '0'); b.setAttribute('aria-label', 'Sigma Engine 대시보드 열기');
+    b.querySelector('span').textContent = '들어가기';   // 11-12 S.Lee: 다 되면 문구를 Enter 로 try { b.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  };
+  b.addEventListener('click', enter);
+  document.addEventListener('keydown', function (e) {
+    if (!on()) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); }
+    else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  setTimeout(function () { window.bootReady(); }, 12000);
+})();
+</script>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div>
+        <h1 class="h1-bare"><span class="sr-only">Sigma Engine</span><span class="tagline st-top" id="st-top" aria-label="실행 상태"></span></h1>   <!-- 11-12 S.Lee: 화면의 최상단 제목 없앰 (읽기 프로그램용 이름만 남김) -->   <!-- 11-10 S.Lee: 목표 문구 자리에 상태 점 (서버 · 모니터링 · 에이전트) -->
+        <div class="chips sched" id="sched" aria-label="실시간 KOSPI와 평일 정기 매매 시각"><span class="chip kx-chip m-hide" id="kx-chip" hidden></span></div>   <!-- 11-10 S.Lee: 맨 앞 KOSPI 칩 (폰은 이것만) -->
+      </div>
+    </div>
+  </header>
+
+
+  <div class="grid">
+    <section class="card c12 hero-card">
+      <div class="kx-row m-only" id="kx-row" hidden></div>   <!-- 11-10 S.Lee: 폰은 KOSPI 를 수익률 카드 맨 위에 붙이고 연한 선으로만 구분 -->
+      <div class="hero">
+        <div class="side eng-sum">   
+          <div class="eng" id="eng-sigma">
+            <div class="eng-h"><span class="eyebrow">누적 수익률</span><span class="st-line" id="st-line" hidden></span></div>
+            <div id="realized"><div class="big won" id="pnl-won">—</div></div>
+            <div class="hero-kpi" id="hero-kpi"></div>   <!-- 11-12 S.Lee: 왼쪽이 휑해서 핵심 숫자 6개 (KODEX 200 · S&P 500 · 은행 예금 대비 · 오늘 · 이번 주 · 회전율, 11-21) -->
+          </div>
+        </div>
+        <div class="hero-chart" style="display:flex;flex-direction:column;gap:10px;min-width:0">
+          <div class="chart" id="ch-hero" style="min-height:230px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 포트폴리오: 접지 않고 늘 펼쳐 둠 (11-05) -->
+    <!-- 포트폴리오: 비중 도넛 + 종목 표 -->
+    <section class="card c12 pane" data-eng="sigma">
+      <div class="hd"><h2 class="eyebrow">포트폴리오</h2><span class="sub" id="sig-sub"></span></div>
+      <div class="pf-one">   <!-- 11-10 S.Lee: 보유 손익 막대 없앰 → 종목별 손익은 범례 옆, 합계 손익은 도넛 가운데 -->
+        <div class="chart" id="ch-donut" style="min-height:220px"></div>
+      </div>
+    </section>
+
+    <!-- 11-10 S.Lee: 포트폴리오 카드가 위, Live Decision 이 아래 -->
+    <section class="card c12" id="dec-card">
+      <div class="hd"><h2 class="eyebrow" id="dec-title">실시간 판단</h2><span class="sub" id="dec-asof"></span></div>
+      <div class="dec-head m-hide" id="dec-head"></div>
+      <div class="dec-trade" id="dec-trade" hidden></div>
+      <div class="dec-colhead" id="dec-colhead" hidden></div>
+      <div class="dec-list" id="dec-list"></div>
+      <button type="button" class="dec-more" id="dec-more" hidden aria-controls="dec-list"></button>
+      <!-- 11-10 S.Lee: 최근 체결은 Live Decision 카드 안 (고른 엔진만) -->
+      <details class="kx-flow tr-box pane" data-eng="sigma" open><summary class="hd"><h3 class="eyebrow">최근 체결</h3><span class="sub">실제 계좌</span></summary><div class="ttbl tr-tbl" id="sig-trades"></div></details>
+    </section>
+
+
+
+  </div>
+
+
+
+  <!-- 실시간 KOSPI: 접는 섹션 (11-05). 펼칠 때 다시 그림 -->
+  <details class="log more m-hide" id="kx-box">   <!-- 11-10 S.Lee: 폰에선 숨김 (머리글 칩으로 대신) -->
+    <summary>실시간 KOSPI</summary>
+    <div class="more-body">
+      <div class="grid">
+        <section class="card c12">
+          <div class="hd"><h2 class="eyebrow">실시간 KOSPI</h2><span class="sub" id="kx-asof"></span></div>
+          <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="val" id="kx-val">—</span><span id="kx-chg" style="font-size:14px"></span><span id="kx-rsi" style="font-size:13px;margin-left:auto"></span></div>
+          <div class="chart" id="ch-kx" style="min-height:300px"></div>
+          <div class="kx-flow m-hide">
+            <div class="hd"><h3 class="eyebrow">투자자별 순매수</h3><span class="sub" id="fl-asof"></span></div>
+            <div class="fl-kv" id="fl-kv"></div>
+            <div class="chart m-hide" id="ch-fl" style="min-height:150px"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </details>
+
+  <details class="log more m-hide">
+    <summary>기록</summary>
+    <div class="more-body">
+      <div class="grid">
+        <section class="card c3 glow-red m-hide"><div class="hd"><h2 class="eyebrow">이번 주</h2><span class="sub">지난 금요일 대비</span></div><div class="val" id="k-week">—</div><div class="chart" id="sp-week"></div></section>
+        <section class="card c3 glow-blue m-hide"><div class="hd"><h2 class="eyebrow">최대 낙폭</h2><span class="sub">고점 대비</span></div><div class="val" id="k-mdd">—</div><div class="chart" id="sp-dd"></div></section>
+        <section class="card c3 m-hide"><div class="hd"><h2 class="eyebrow" id="bm-title">KOSPI</h2><span class="sub">11/2 시가 대비</span></div><div class="val" id="k-kospi">—</div><div class="chart" id="sp-kospi"></div></section>
+        <section class="card c3 m-hide"><div class="hd"><h2 class="eyebrow">승률</h2><span class="sub" id="k-win-sub">—</span></div><div class="val" id="k-win">—</div><div class="chart" id="sp-win"></div></section>
+        <section class="card c6 m-hide">
+          <div class="hd"><h2 class="eyebrow">리스크 한도 사용률</h2><span class="sub">주문 직전 Hook이 강제, 100%면 차단</span></div>
+          <div class="lim" id="ch-lim"></div>
+        </section>
+        <section class="card c6 m-hide">
+          <div class="hd"><h2 class="eyebrow">일별 초과수익</h2><span class="sub" id="bm-alpha-sub">Sigma Engine − KOSPI (%p)</span></div>
+          <div class="chart" id="ch-alpha" style="min-height:200px"></div>
+        </section>
+        <section class="card c12">
+          <div class="hd"><h2 class="eyebrow">수익률 캘린더</h2><span class="sub cal-sub">Sigma Engine 당일 등락</span></div>
+          <div class="cal" id="ch-cal"></div>
+        </section>
+      </div>
+    </div>
+  </details>
+
+  <!-- 11-10 S.Lee: Agent Black Box 없앰 → Feedback Loop 만 따로 접는 칸으로 (확신도·토큰 차트·전체 판단 로그는 화면에서 뺌) -->
+  <details class="log more" id="more">   <!-- 11-12 S.Lee: 폰에도 보임 (접힌 채로). 11-10 엔 폰에서 숨겼음 -->
+    <summary>자동 조정 기록</summary>
+    <div class="more-body">
+      <div id="ch-review" class="fb-body"></div>
+      <div hidden><div class="chart" id="ch-scatter"></div><div class="chart" id="ch-tokens"></div><table><tbody id="log-body"></tbody></table></div>
+    </div>
+  </details>
+
+  <p class="foot"><span>Designed by S.Lee &amp; M.Park</span></p>
+</div>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script id="sample-data" type="application/json">{}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+/* 11-10 S.Lee: VoltAgent 디자인 (본 화면 기본). ?theme=classic 이면 예전 Noto Serif · 유리 화면.
+   색은 한 곳에서 바꿈: 기존 CSS 글자 · d3 색 속성 · 캔버스(커버 신경망) · 인라인 style 의 빨강/파랑/초록을
+   VoltAgent 팔레트로 옮김. 11-12 S.Lee: 초록 없앰 → 검정 · 흰 · 회색 무채색 + 빨강(수익 · 매수 · 오류) + 파랑(손실 · 매도). 예전: 초록 = 수익 · 강조 */
+(function () {
+  const VOLT = !/(^|[?&])theme=classic\b/.test(location.search);   // 11-10 S.Lee: 본 화면을 VoltAgent 로. 예전 화면은 ?theme=classic
+  window.VOLT = VOLT;
+  if (!VOLT) { document.documentElement.lang = 'ko'; return; }
+  document.documentElement.dataset.theme = 'volt';
+  const HEX = { '#da291c': '#f2f2f2', '#ff5a4a': '#d6d6d6', '#ff8a70': '#d6d6d6', '#ff4a36': '#f2f2f2', '#c41a0d': '#bdbdbd', '#a8160b': '#bdbdbd', '#ff6a55': '#d6d6d6', '#b01e0a': '#bdbdbd', '#ffd2cc': '#ffffff', '#ff7a6e': '#cfcfcf', '#e0b84a': '#d0d0d0',
+    '#4aa3d4': '#4e94ff', '#7cc4ea': '#bdbdbd', '#9ad6f2': '#d0d0d0', '#1f6f9c': '#5a6068', '#3ecf8e': '#b4b4b4', '#c8f5dc': '#ffffff',
+    '#141414': '#101010', '#1c1c1c': '#101010', '#232323': '#1a1a1a', '#2a2a2a': '#3d3a39', '#0d0d10': '#101010', '#0a0a0c': '#101010', '#f6e500': '#d6d6d6' };
+  const RGB = { '218,41,28': '242,242,242', '255,90,74': '255,90,101', '255,120,100': '242,242,242', '255,120,104': '214,214,214',
+    '74,163,212': '78,148,255', '120,190,230': '78,148,255', '62,207,142': '200,200,200', '70,210,135': '225,225,225', '110,230,170': '235,235,235' };
+  const hexRe = new RegExp(Object.keys(HEX).join('|'), 'gi');
+  const rgbRe = new RegExp('(' + Object.keys(RGB).map(k => k.replace(/,/g, ',\\s*')).join('|') + ')', 'g');
+  const map = v => typeof v !== 'string' ? v : v.replace(hexRe, m => HEX[m.toLowerCase()]).replace(rgbRe, m => RGB[m.replace(/\s/g, '')]);
+  window.voltColor = map;
+  // 1) 이미 읽힌 스타일 글자
+  document.querySelectorAll('style').forEach(s => { s.textContent = map(s.textContent); });
+  // 2) d3 색 속성
+  if (window.d3) {
+    const A = d3.selection.prototype.attr, S = d3.selection.prototype.style, CK = /^(fill|stroke|stop-color|color|flood-color)$/;
+    const wrap = v => typeof v === 'function' ? function () { return map(v.apply(this, arguments)); } : map(v);
+    d3.selection.prototype.attr = function (n, v) { return arguments.length > 1 && CK.test(n) ? A.call(this, n, wrap(v)) : A.apply(this, arguments); };
+    d3.selection.prototype.style = function (n, v, p) { return arguments.length > 1 && CK.test(n) ? S.call(this, n, wrap(v), p) : S.apply(this, arguments); };
+  }
+  // 3) 캔버스 (커버 신경망)
+  const P = CanvasRenderingContext2D.prototype;
+  ['fillStyle', 'strokeStyle', 'shadowColor'].forEach(k => { const d = Object.getOwnPropertyDescriptor(P, k); Object.defineProperty(P, k, { get: d.get, set(v) { d.set.call(this, map(v)); }, configurable: true }); });
+  const acs = CanvasGradient.prototype.addColorStop; CanvasGradient.prototype.addColorStop = function (o, c) { return acs.call(this, o, map(c)); };
+  // 4) 나중에 innerHTML 로 들어오는 인라인 style
+  const fix = el => { if (el.nodeType !== 1) return; if (el.hasAttribute('style')) { const s = el.getAttribute('style'), m = map(s); if (m !== s) el.setAttribute('style', m); } el.querySelectorAll && el.querySelectorAll('[style]').forEach(fix0); };
+  const fix0 = el => { const s = el.getAttribute('style'), m = map(s); if (m !== s) el.setAttribute('style', m); };
+  new MutationObserver(ms => ms.forEach(m => m.type === 'childList' ? m.addedNodes.forEach(fix) : fix0(m.target))).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  // 5) 글꼴: Inter + Pretendard (한글) + JetBrains Mono (숫자 · 코드)
+  for (const href of []) {   // 11-12 S.Lee: Inter · JetBrains Mono · Pretendard 안 씀 → 전부 Noto Serif KR (head 에서 받음)
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+  }
+  // 6) VoltAgent 겉모습 (이 블록은 색 바꾸기 뒤에 붙여 그대로 씀)
+  // 11-12 S.Lee: 수익 · 매수 = 빨강, 손실 · 매도 = 파랑 (한국식). 초록은 Sigma 이름 · 선 · 상태 점에만
+  const pl = document.createElement('style'); pl.id = 'volt-pl';
+  pl.textContent = '[data-theme=volt] .up, [data-theme=volt] .up b { color: #ff5a65 !important; } [data-theme=volt] .down, [data-theme=volt] .down b { color: #4e94ff !important; }';
+  document.head.appendChild(pl);
+  const st = document.createElement('style'); st.id = 'volt-css';
+  st.textContent = `
+:root[data-theme=volt] { --canvas: #101010; --card: #101010; --card-2: #1a1a1a; --line: #3d3a39; --grid: #262626; --ink: #f2f2f2; --body: #bdbdbd; --muted: #8b949e;
+  --red: #f2f2f2; --red-hi: #d6d6d6; --blue: #8b949e; --grey: #5a5a5a;
+  --font: Inter, "Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+[data-theme=volt] body { background:
+    radial-gradient(1000px 520px at 6% -10%, rgba(242,242,242,.10), transparent 62%),
+    radial-gradient(800px 480px at 104% 2%, rgba(242,242,242,.035), transparent 60%),
+    radial-gradient(900px 600px at 50% 118%, rgba(242,242,242,.06), transparent 65%),
+    #101010 !important; background-attachment: fixed !important; font-feature-settings: "calt", "rlig"; }
+/* 11-10 S.Lee: 은은한 그라데이션 (초록 빛 번짐 · 카드 윗변 빛 · 카드 위쪽 얇은 초록 선) */
+[data-theme=volt] .card::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; border-radius: 8px 8px 0 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(242,242,242,.55) 22%, rgba(242,242,242,.12) 60%, transparent 100%); }
+[data-theme=volt] body::before { display: none; }
+[data-theme=volt] .card, [data-theme=volt] details.log, [data-theme=volt] .card.hero-card, [data-theme=volt] .card.glow-red, [data-theme=volt] .card.glow-blue {
+  background: linear-gradient(180deg, rgba(255,255,255,.028) 0%, rgba(255,255,255,0) 38%), #101010 !important; border: 1px solid #3d3a39 !important; border-radius: 8px !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+[data-theme=volt] .card.hero-card { background: radial-gradient(640px 300px at 0% 0%, rgba(242,242,242,.09), transparent 70%), radial-gradient(520px 260px at 100% 100%, rgba(242,242,242,.03), transparent 70%), #101010 !important; }
+[data-theme=volt] details.log summary { border-radius: 8px; }
+[data-theme=volt] .chip, [data-theme=volt] .tip, [data-theme=volt] .cal .cell.has { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+[data-theme=volt] .chip { background: #101010; border-color: #3d3a39; }
+[data-theme=volt] .tip { background: #1a1a1a; border-color: #3d3a39; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+[data-theme=volt] .top h1 { font-weight: 400; letter-spacing: -0.65px; color: #fff; }
+[data-theme=volt] .hero .big, [data-theme=volt] .hero .big.neg { background: none !important; -webkit-background-clip: border-box; background-clip: border-box; filter: none !important; color: #ff5a65; font-weight: 400; letter-spacing: -0.65px; }
+[data-theme=volt] .hero .big.neg { color: #4e94ff; }   /* 11-12 S.Lee: 수익 빨강 · 손실 파랑 */
+[data-theme=volt] .eyebrow { text-transform: uppercase; letter-spacing: 2.2px; font-weight: 600; font-size: 12px; color: #8b949e; }
+/* 11-10 S.Lee: Sigma Engine 강조 */
+[data-theme=volt] .eng#eng-sigma .eyebrow { color: #f2f2f2; }
+[data-theme=volt] .eyebrow, [data-theme=volt] .cal .note { letter-spacing: .6px !important; }   /* 11-12 S.Lee: 한글 라벨은 자간을 좁게 (영어 대문자용 2.2px 이면 글자가 흩어져 보임) */
+[data-theme=volt] .eng .eyebrow.on, [data-theme=volt] .eyebrow.on { color: #8b949e; }
+[data-theme=volt] .hero .eng#eng-sigma .big:not(.neg) { color: #ff5a65; }
+@media (max-width: 640px) { [data-theme=volt] .hero .eng .eyebrow { letter-spacing: 1px; font-size: 11px; white-space: nowrap; } [data-theme=volt] .eng .eyebrow::after { margin-left: 5px !important; font-size: 8.5px !important; letter-spacing: .6px !important; padding: 0 5px !important; } }
+[data-theme=volt] .kx-chip b, [data-theme=volt] .kx-row b, [data-theme=volt] .pf-tbl td, [data-theme=volt] .dec-row .cf, [data-theme=volt] .ttbl .r, [data-theme=volt] .chips .chip b, [data-theme=volt] svg text { font-family: var(--mono); }
+[data-theme=volt] .dot.ok { background: #f2f2f2; box-shadow: 0 0 0 3px rgba(242,242,242,.2); }
+[data-theme=volt] .dot.bad { background: #ff5a4a; box-shadow: 0 0 0 3px rgba(255,90,74,.2); }
+[data-theme=volt] .dec-row .act { border-radius: 9999px; }
+[data-theme=volt] .grid > .card + .card { }
+[data-theme=volt] .foot { border-top: 1px dashed rgba(79,93,117,.4); padding-top: 24px; }
+[data-theme=volt] svg [tabindex]:focus-visible, [data-theme=volt] button:focus-visible, [data-theme=volt] summary:focus-visible { outline-color: #d6d6d6; }
+`;
+  document.head.appendChild(st);
+  document.documentElement.classList.remove('volt-wait'); document.documentElement.style.background = '';
+  // 11-10 S.Lee: 화면 전체에서 괄호와 그 안 글자를 지움
+  const PAREN = /\s*[(（][^()（）]*[)）]/g;
+  const noParen = v => { let o = v, n; while ((n = o.replace(PAREN, '')) !== o) o = n; return o; };
+  const tr = s => noParen(s);   // 11-12 S.Lee: 화면 글자는 한글, 괄호 지우기만
+  const SKIP = 'script, style';   // 종목명 · 판단 근거는 사전에 없으니 그대로 남음
+  const walk = root => { if (!root) return; if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest(SKIP)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+    if (root.nodeType !== 1 || root.closest && root.closest(SKIP)) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const a = []; while ((n = w.nextNode())) a.push(n); a.forEach(walk); };
+  document.documentElement.lang = 'ko';
+  new MutationObserver(ms => ms.forEach(m => m.type === 'characterData' ? walk(m.target) : m.addedNodes.forEach(walk))).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('DOMContentLoaded', () => walk(document.body));
+  // 대시보드 판 모양 · 이름판 표식 · 머리글 배치 (11-10 VoltAgent). 움직임은 아래 no-motion 이 끔
+  const CUT = 'polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut))';
+  const PLATE = `linear-gradient(135deg, transparent 50%, var(--ln) 50% calc(50% + 1.3px), transparent calc(50% + 1.3px)) 0 0 / var(--cut) var(--cut) no-repeat,
+    linear-gradient(315deg, transparent 50%, var(--ln) 50% calc(50% + 1.3px), transparent calc(50% + 1.3px)) 100% 100% / var(--cut) var(--cut) no-repeat,
+    repeating-linear-gradient(135deg, rgba(242,242,242,.6) 0 3px, transparent 3px 7px) calc(100% - 16px) 5px / 52px 4px no-repeat`;   // 딴 모서리의 빗금 선 둘 + 오른쪽 위 경고 줄무늬
+  const BR = '#f2f2f2, #f2f2f2';
+  const fxCss = document.createElement('style'); fxCss.id = 'volt-fx';
+  fxCss.textContent = `
+.sigil { display: block; overflow: visible; }
+.sigil .sg, .fx-orbit { transform-origin: 0 0; }
+[data-theme=volt] .top { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }   /* 11-10 S.Lee: 제목 중앙 정렬 (PC 도), 로고 없음 */
+[data-theme=volt] .top h1 .tagline { display: block; margin: 8px 0 0; }
+[data-theme=volt] .top h1 .st-top { display: flex; justify-content: center; }
+[data-theme=volt] .top .chips { justify-content: center; }
+@media (min-width: 641px) {   /* 11-12 S.Lee: PC 는 상태 점 · KOSPI 칩을 차트 바로 위 한 줄로 (구분선 없음) */
+  [data-theme=volt] .hero-chart > header.top { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 22px; padding: 0; margin: 0; border: 0; }
+  [data-theme=volt] .hero-chart > header.top .brand > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 22px; }
+  [data-theme=volt] .hero-chart > header.top .sched { margin-top: 0; }
+  [data-theme=volt] .hero-chart > header.top .brand { margin: 0; text-align: right; }
+  [data-theme=volt] .hero-chart:has(> header.top) { padding-top: 0; }
+}
+/* ---- 대시보드: 깊은 우주 + 전술 격자 ---- */
+#fx-space { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#fx-grid { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, #000 0%, transparent 78%); -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, #000 0%, transparent 78%); }
+#fx-grid i { position: absolute; inset: -64px; background-image: linear-gradient(rgba(242,242,242,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(242,242,242,.05) 1px, transparent 1px); background-size: 64px 64px; }
+[data-theme=volt] body::before { display: block; inset: -20%; z-index: 0; mask-image: none; -webkit-mask-image: none; background-size: auto;
+  background-image: radial-gradient(40% 30% at 28% 30%, rgba(242,242,242,.10), transparent 70%), radial-gradient(34% 26% at 74% 64%, rgba(214,214,214,.06), transparent 70%), radial-gradient(28% 22% at 58% 16%, rgba(242,242,242,.035), transparent 70%); }
+/* ---- 대시보드: 모서리를 딴 판 ---- */
+[data-theme=volt] .wrap .card, [data-theme=volt] .wrap details.log { --cut: 14px; --ln: #5a5653; border-radius: 2px !important; clip-path: ${CUT};
+  background: ${PLATE}, linear-gradient(180deg, rgba(255,255,255,.028) 0%, rgba(255,255,255,0) 38%), rgba(16,16,16,.84) !important; background-origin: border-box !important; transition: border-color .18s; }
+[data-theme=volt] .wrap .card.hero-card { --ln: rgba(242,242,242,.75); background: ${PLATE},
+  linear-gradient(${BR}) calc(100% - 7px) 16px / 12px 1px no-repeat, linear-gradient(${BR}) calc(100% - 7px) 16px / 1px 12px no-repeat,
+  linear-gradient(${BR}) 7px calc(100% - 7px) / 12px 1px no-repeat, linear-gradient(${BR}) 7px calc(100% - 7px) / 1px 12px no-repeat,
+  radial-gradient(640px 300px at 0% 0%, rgba(242,242,242,.10), transparent 70%), radial-gradient(520px 260px at 100% 100%, rgba(242,242,242,.03), transparent 70%), rgba(16,16,16,.84) !important; background-origin: border-box !important; }
+[data-theme=volt] .wrap details.log summary { border-radius: 2px; }
+[data-theme=volt] .card .hd .eyebrow::before { content: ""; display: inline-block; width: 4px; height: 10px; margin-right: 9px; background: #f2f2f2; vertical-align: -1px; }   /* 이름판 표식 */
+[data-theme=volt] .chip { border-radius: 2px; }
+[data-theme=volt] .dec-row .act, [data-theme=volt] .eng .eyebrow::after { border-radius: 2px !important; }
+[data-theme=volt] .dec-row .cf i, [data-theme=volt] .dec-row .cf i b { border-radius: 0; }
+[data-theme=volt] .tip { border-radius: 2px; }
+[data-theme=volt] #ch-hero { position: relative; }
+@media (hover: hover) { [data-theme=volt] .wrap .card:hover { border-color: rgba(242,242,242,.5) !important; --ln: rgba(242,242,242,.8); } }
+.fx-sweep path { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .sigil .sg { animation: sg-rot var(--d, 40s) linear infinite; }
+  .sigil .sg.rev, .fx-orbit.rev { animation-direction: reverse; }
+  .sigil .core { transform-origin: 0 0; animation: sg-core 2.6s ease-in-out infinite; }
+  .fx-orbit { animation: sg-rot 26s linear infinite; } .fx-orbit.rev { animation-duration: 43s; } .fx-orbit.fx-sweep { animation-duration: 6.5s; }
+  [data-theme=volt] .cover .live { animation: nn-breathe 14s ease-in-out infinite alternate; }   /* 신경망 전체가 천천히 숨 쉬듯 다가왔다 물러남 */
+  @keyframes nn-breathe { from { transform: scale(1) rotate(-.4deg); } to { transform: scale(1.08) rotate(.5deg); } }
+  @keyframes sg-rot { to { transform: rotate(360deg); } }
+  @keyframes sg-core { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.7); opacity: .55; } }
+  [data-theme=volt] body::before { animation: fx-aurora 38s ease-in-out infinite alternate; will-change: transform; }
+  @keyframes fx-aurora { from { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); } to { transform: translate3d(5%, 4%, 0) rotate(9deg) scale(1.16); } }
+  #fx-grid i { animation: fx-grid 16s linear infinite; will-change: transform; }
+  @keyframes fx-grid { to { transform: translate3d(64px, 64px, 0); } }
+  [data-theme=volt] .card::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(242,242,242,.95) 50%, transparent) no-repeat; background-size: 140px 1px; background-position: -140px 0;
+    animation: fx-edge 9s linear infinite; animation-delay: calc(var(--i, 0) * -1.7s); }   /* 판 윗변을 지나가는 신호 */
+  @keyframes fx-edge { 0% { background-position: -140px 0; } 45%, 100% { background-position: calc(100% + 140px) 0; } }
+  /* 격납고 문처럼 가운데서 위아래로 열림 (처음 한 번) */
+  .fx-go .wrap .card, .fx-go .wrap details.log { animation: fx-door .62s cubic-bezier(.2, .9, .25, 1) both; animation-delay: calc(var(--fx0, 0ms) + var(--i, 0) * 80ms); }
+  @keyframes fx-door { 0% { opacity: 0; filter: brightness(2.4); clip-path: polygon(14px 50%, 100% 50%, 100% 50%, calc(100% - 14px) 50%, 0 50%, 0 50%); } 22% { opacity: 1; }
+    100% { opacity: 1; filter: brightness(1); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); } }
+  @keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+  /* 확신도 막대가 충전되듯 참 */
+  .fx-go .dec-row .cf i b { transform-origin: 0 50%; animation: fx-charge .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--fx0, 0ms) + 520ms); }
+  @keyframes fx-charge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* 수익률 차트를 훑는 스캐너 */
+  [data-theme=volt] #ch-hero::after { content: ""; position: absolute; top: 4%; bottom: 12%; left: 4%; width: 1px; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, transparent, rgba(242,242,242,.85), transparent); box-shadow: 0 0 14px 2px rgba(242,242,242,.22); animation: fx-scan 7s cubic-bezier(.4, 0, .6, 1) infinite 1.5s; }
+  @keyframes fx-scan { 0% { left: 4%; opacity: 0; } 8% { opacity: .9; } 58% { opacity: .9; } 68%, 100% { left: 96%; opacity: 0; } }
+}
+`;
+  document.head.appendChild(fxCss);
+  // 11-12 S.Lee: 애니메이션 전부 없앰 (판 열림 · 숫자 해독 · 우주 배경 · 격자 · 오로라 · 스캐너 · 레이더 · 궤도 · 윗변 신호 · 선 그리기 · 끝점 맥박).
+  //   상태 점 깜빡임(실행 중 · 오류)만 신호라서 남김
+  const still = document.createElement('style'); still.id = 'no-motion';
+  still.textContent = `*:not(.dot), *::before, *::after { animation: none !important; transition: none !important; }
+html { scroll-behavior: auto !important; }
+.draw { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; } .h-in { opacity: 1 !important; } .h-pulse { display: none !important; }
+[data-theme=volt] #ch-hero::after, [data-theme=volt] .card::after { display: none !important; }`;
+  document.head.appendChild(still);
+  // 11-12 S.Lee: 평면 화면 — 판 모양(모서리 따기) · 경고 줄무늬 · 윗변 빛 · 유리 질감 · 빛 번짐 · 배경 오로라 · 마우스 반응 없앰, 레이아웃은 그대로
+  const flat = document.createElement('style'); flat.id = 'flat';
+  flat.textContent = `[data-theme=volt] body { background: #101010 !important; }
+[data-theme=volt] body::before, [data-theme=volt] body::after { display: none !important; }
+[data-theme=volt] .wrap .card, [data-theme=volt] .wrap details.log, [data-theme=volt] .wrap .card.hero-card, [data-theme=volt] .card.glow-red, [data-theme=volt] .card.glow-blue {
+  clip-path: none !important; background: #161616 !important; background-image: none !important; border: 1px solid #2a2a2a !important; border-radius: 8px !important;
+  box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+[data-theme=volt] .card::before, [data-theme=volt] .card::after, [data-theme=volt] details.log::before, [data-theme=volt] details.log::after { display: none !important; }
+[data-theme=volt] *, [data-theme=volt] *::before, [data-theme=volt] *::after { text-shadow: none !important; filter: none !important; }
+[data-theme=volt] :not(svg, svg *), [data-theme=volt] :not(svg, svg *)::before { clip-path: none !important; }
+[data-theme=volt] .chip, [data-theme=volt] .tag { box-shadow: none !important; background-image: none !important; }
+#tip { display: none !important; }
+.chart svg, #ch-hero svg, .cal .cell { pointer-events: none; cursor: default !important; }
+[data-theme=volt] .eyebrow::before, [data-theme=volt] .card-h::before { box-shadow: none !important; }
+/* 11-12 S.Lee: 투명도 없앰 — 차트 영역 채움 · 흐린 숫자 · 점 빛 번짐 · 반투명 막대 */
+#ch-hero path[clip-path], svg path[fill^="url"] { display: none !important; }
+[data-theme=volt] .dot { box-shadow: none !important; }
+svg [opacity]:not([opacity="0"]) { opacity: 1 !important; } svg [fill-opacity] { fill-opacity: 1 !important; } svg [stroke-opacity] { stroke-opacity: 1 !important; }
+[data-theme=volt] .card, [data-theme=volt] details.log, [data-theme=volt] .chip { backdrop-filter: none !important; }`;
+  document.head.appendChild(flat);
+  // 11-12 S.Lee: 글꼴은 영어 · 한글 · 숫자 모두 Noto Serif KR (숫자는 자릿수 맞춤만)
+  const serif = document.createElement('style'); serif.id = 'serif';
+  serif.textContent = `[data-theme=volt] body, [data-theme=volt] body *, [data-theme=volt] svg text, [data-theme=volt] button, [data-theme=volt] input { font-family: "Noto Serif KR", serif !important; }
+[data-theme=volt] body { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[data-theme=volt] .top h1.h1-bare { font-size: inherit; line-height: 1; margin: 0; } [data-theme=volt] .top h1.h1-bare .tagline { margin: 0; }
+/* 11-12 S.Lee: 머리글 상태 점 — 작동 = 초록, 꺼짐 = 회색 (오류 = 빨강 그대로). 화면에서 초록은 여기만 */
+[data-theme=volt] .dot.ok { background: #34c759 !important; } [data-theme=volt] .dot:not(.ok):not(.bad) { background: #5a5a5a !important; }`;
+  document.head.appendChild(serif);
+  // 마우스를 올렸을 때 바뀌는 규칙(:hover)은 지움
+  const dropHover = () => { for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+    const walk = list => { for (let i = list.length - 1; i >= 0; i--) { const r = list[i];
+      if (r.cssRules && !r.selectorText) walk(r.cssRules);
+      else if (r.selectorText && /:hover/.test(r.selectorText)) { const keep = r.selectorText.split(',').filter(x => !/:hover/.test(x)); if (keep.length) r.selectorText = keep.join(','); else (r.parentRule || r.parentStyleSheet).deleteRule(i); } } };
+    walk(rs); } };
+  dropHover(); addEventListener('load', dropHover);
+})();
+</script>
+<script src="config.js"></script>
+<script>
+// 매매 회차 (agent/config/params.json 의 schedule.trade_times 와 맞출 것). 판단 카드·상단 칩이 같이 씀
+window.TRADE_TIMES = ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00'];   // 11-21 S.Lee 30분마다 매매 (하루 12번). agent params.schedule 과 맞출 것
+(function () {
+  const GR = { red: 'url(#gradRed)', blue: 'url(#gradBlue)', grey: 'url(#gradGrey)', redH: 'url(#gradRedH)', blueH: 'url(#gradBlueH)', ring: 'url(#gradRing)' };
+  const C = { red: '#da291c', redHi: '#ff5a4a', blue: '#4aa3d4', grey: '#585858', muted: '#8c8c8c', grid: 'rgba(255,255,255,.06)', ink: '#f5f5f5', body: '#a0a0a0' };
+  // 11-12 S.Lee: 수익 · 손실 색은 한국식 (빨강 = 수익 · 매수, 파랑 = 손실 · 매도). VoltAgent 화면에서도 초록은 Sigma · 상태 표시에만
+  Object.assign(C, window.VOLT ? { up: '#ff5a65', upHi: '#ff7a82', down: '#4e94ff' } : { up: C.red, upHi: C.redHi, down: C.blue });
+  if (window.VOLT) Object.assign(GR, { red: '#ff5a65', blue: '#4e94ff', grey: '#3a3a3a', redH: '#ff5a65', blueH: '#4e94ff', ring: '#262626' });   // 11-12 S.Lee: 그라데이션 · 투명도 없이 단색
+  const INIT = 50000000, END = '2026-11-27', START = '2026-11-02';
+  const T0 = START;
+  const won = d3.format(',');
+  const pct = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + '%';
+  const md = d3.utcFormat('%-m/%-d');
+  const toD = s => new Date(String(s).slice(0, 10) + 'T00:00:00Z');
+  const $ = id => document.getElementById(id);
+  const tone = (el, v) => { el.classList.toggle('up', v > 0); el.classList.toggle('down', v < 0); };
+  const regC = r => r === '상승' ? C.red : r === '하락' ? C.blue : C.grey;
+
+  const tip = $('tip');
+  function showTip(ev, html) {
+    return;   // 11-12 S.Lee: 말풍선 없앰
+    tip.innerHTML = html; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, vw = document.documentElement.clientWidth;
+    let x = ev.pageX + 14, y = ev.pageY - h - 12;
+    if (x + w > window.scrollX + vw - 8) x = ev.pageX - w - 14;
+    if (y < window.scrollY + 8) y = ev.pageY + 16;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = y + 'px';
+  }
+  let lastPointer = 'mouse';
+  document.addEventListener('pointerdown', e => {
+    lastPointer = e.pointerType;
+    if (e.pointerType !== 'mouse' && !e.target.closest('svg, .dec-row')) tip.hidden = true;  // 그래프·판단 행 밖을 탭하면 닫힘
+  }, true);
+  window.addEventListener('scroll', () => { if (lastPointer !== 'mouse') tip.hidden = true; }, { passive: true });
+  const hideTip = () => { if (lastPointer === 'mouse') tip.hidden = true; };      // 터치는 탭한 말풍선을 고정
+  // 툴팁 공통: 마우스 오버 + 터치 + 키보드 (Tab 으로 가면 열림, Enter·Space 다시 열기, Esc 닫기)
+  const kbAt = el => { const r = el.getBoundingClientRect(); return { pageX: r.left + window.scrollX + Math.min(24, r.width / 2), pageY: r.top + window.scrollY }; };
+  // SVG 막대·점·도넛: 포인터 + Tab 으로 하나씩. 키보드로 연 말풍선만 blur 에 닫음 (터치 말풍선은 고정)
+  const plain = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  function tipMark(sel, htmlOf) {
+    return;   // 11-12 S.Lee: 말풍선 · 마우스 반응 없앰 (평면 화면)
+    sel.attr('tabindex', 0).attr('role', 'button').attr('aria-label', d => plain(htmlOf(d)))
+      .on('pointermove pointerdown', (ev, d) => showTip(ev, htmlOf(d))).on('pointerleave', hideTip)
+      .on('focus', function (ev, d) { if (this.matches(':focus-visible')) { this._kb = true; showTip(kbAt(this), htmlOf(d)); } })
+      .on('blur', function () { if (this._kb) { this._kb = false; tip.hidden = true; } })
+      .on('keydown', function (ev, d) {
+        if (ev.key === 'Escape') tip.hidden = true;
+        else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); showTip(kbAt(this), htmlOf(d)); }
+      });
+  }
+  // 연속 차트: Tab 으로 들어가 ← → 로 시점 이동 (Home·End 처음·끝, Esc 닫기). pick 은 표시선을 옮기고 말풍선 내용을 돌려줌
+  const AXIS = {};   // 다시 그려도 보던 시점 유지
+  function tipAxis(sel, rows, pick, clear, anchor, label) {
+    return;   // 11-12 S.Lee: 차트 시점 이동 · 말풍선 없앰
+    const node = sel.node(); let i = Math.min(AXIS[label] ?? rows.length - 1, rows.length - 1), on = false;
+    const go = j => {
+      i = AXIS[label] = Math.max(0, Math.min(rows.length - 1, j));
+      const html = pick(rows[i]); showTip(kbAt(anchor), html);
+      node.setAttribute('aria-valuenow', i); node.setAttribute('aria-valuetext', plain(html));
+    };
+    sel.attr('tabindex', 0).attr('role', 'slider').attr('aria-label', label).attr('aria-valuemin', 0).attr('aria-valuemax', rows.length - 1).attr('aria-valuenow', i)
+      .on('focus', function () { if (this.matches(':focus-visible')) { on = true; go(i); } })
+      .on('blur', () => { if (on) { on = false; tip.hidden = true; clear(); } })
+      .on('keydown', ev => {
+        const to = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, Home: 0, End: rows.length - 1 }[ev.key];
+        if (to != null) { ev.preventDefault(); go(to); } else if (ev.key === 'Escape') { tip.hidden = true; clear(); }
+      });
+  }
+  // 잔고 갱신으로 차트를 다시 그려도 키보드 위치를 잃지 않게 같은 자리로 포커스를 되돌림
+  const keepFocus = draw => function (...args) {
+    const box = document.activeElement.closest('.chart[id], .cal[id], .dec-list[id], .dec-head[id]');
+    const at = box ? [...box.querySelectorAll('[tabindex="0"]')].indexOf(document.activeElement) : -1, id = box && box.id;
+    draw.apply(this, args);
+    if (at >= 0) { const el = $(id).querySelectorAll('[tabindex="0"]')[at]; if (el) el.focus({ preventScroll: true }); }
+  };
+  drawAll = keepFocus(drawAll); drawKospi = keepFocus(drawKospi); drawFlow = keepFocus(drawFlow);
+  // key 가 있으면 폰에서는 말풍선 대신 행 아래로 펼침 (판단 행). 잔고가 갱신돼 다시 그려도 펼친 행은 유지
+  const phone = window.matchMedia('(max-width: 640px)'), OPEN = new Set();
+  const inlineRow = el => el._key != null;   // 11-13 S.Lee: PC 도 판단 행을 누르면 아래로 펼침 (잘린 판단 근거 전체)
+  function toggleRow(el, on = !el.querySelector('.dec-detail')) {
+    const d = el.querySelector('.dec-detail'); if (d) d.remove();
+    if (on) el.insertAdjacentHTML('beforeend', `<div class="dec-detail">${el._tip}</div>`);
+    OPEN[on ? 'add' : 'delete'](el._key); el.classList.toggle('open', on); el.setAttribute('aria-expanded', on);
+  }
+  function tipTarget(el, html, key) {
+    if (key == null) return;   // 11-12 S.Lee: 말풍선 없앰. 폰 판단 행 펼치기(key 있음)만 남김
+    el._tip = html; el._key = key;
+    if (inlineRow(el)) toggleRow(el, OPEN.has(key));
+    if (el._tipOn) return;   // 다시 그릴 때 내용만 바꿈
+    el._tipOn = true; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-describedby', 'tip');
+    const act = () => { if (inlineRow(el)) toggleRow(el); };   // 11-12 PC 는 말풍선 없음
+    el.addEventListener('click', act);
+    el.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') tip.hidden = true;
+      else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(kbAt(el)); }
+    });
+  }
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 20일 변동성(연율화) 꼬리표. 100% 넘으면 '고변동' (agent params.screen.max_vol20 기준과 같음)
+  // 시장 꼬리표 (KOSPI · KOSDAQ · ETF)
+  let EXCH = {};   // 종목코드 → KOSPI · KOSDAQ · ETF 예비값 (docs/data/exchange.json). 에이전트 기록에 exchange 가 있으면 그게 우선
+  fetch('data/exchange.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(m => { EXCH = m || {}; if (D) { decisionCard(); limits(); } }).catch(() => {});   // 11-10 코스닥 비중 줄도 시장 목록이 온 뒤 다시
+  const exTag = x => x ? `<span class="ex">${x === 'KOSPI' ? '코스피' : x === 'KOSDAQ' ? '코스닥' : esc(x)}</span>` : '';
+  const volTag = v => v == null || isNaN(+v) ? '' : `<span class="vl${+v > 1 ? ' hi' : ''}">${+v > 1 ? '고변동' : '변동성'} ${Math.round(+v * 100)}%</span>`;
+  const row = (a, b, cls) => `<div class="r"><span>${esc(a)}</span><span class="${cls || ''}">${esc(b)}</span></div>`;
+
+  const none = (el, msg) => { el.innerHTML = ''; el.classList.add('empty'); const p = document.createElement('p'); p.className = 'f-empty'; p.textContent = msg; el.appendChild(p); };
+  function svgIn(el, H) {
+    el.innerHTML = ''; el.classList.remove('empty');
+    const W = Math.max(200, el.clientWidth);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    addGrads(svg);
+    return { svg, W, H };
+  }
+  function addGrads(svg) {
+    const defs = svg.append('defs');
+    const lin = (id, stops, h) => { const g = defs.append('linearGradient').attr('id', id).attr('x1', 0).attr('y1', 0).attr('x2', h ? 1 : 0).attr('y2', h ? 0 : 1); stops.forEach(([o, c, a]) => g.append('stop').attr('offset', o).attr('stop-color', c).attr('stop-opacity', a ?? 1)); };
+    lin('gradRed', [[0, '#ff6a55'], [1, '#a8160b', .85]]);
+    lin('gradBlue', [[0, '#2f7fae', .85], [1, '#6cc0ec']]);
+    lin('gradGrey', [[0, '#8a8a8a', .9], [1, '#3a3a3a', .6]]);
+    lin('gradRedH', [[0, '#a8160b', .8], [1, '#ff6a55']], true);
+    lin('gradBlueH', [[0, '#6cc0ec'], [1, '#2f7fae', .8]], true);
+    lin('gradRing', [[0, '#ff8a70'], [1, '#c41a0d']], true);
+  }
+  function animate(path) {
+    const n = path.node(); if (!n.getTotalLength) return;
+    n.style.setProperty('--len', n.getTotalLength()); n.classList.add('draw');
+  }
+  function gradient(svg, id, color, top) {
+    const g = svg.append('defs').append('linearGradient').attr('id', id).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1);
+    [[0, top], [.5, top * .3], [1, 0]].forEach(([o, a]) => g.append('stop').attr('offset', o).attr('stop-color', color).attr('stop-opacity', a));
+    return `url(#${id})`;
+  }
+  const textW = (svg, s, size = 11) => { const t = svg.append('text').attr('font-size', size).text(s); const w = t.node().getComputedTextLength(); t.remove(); return w; };
+
+  let D = null, animated = false;
+
+  // data/*.json 이 있으면 그걸 쓰고, 없으면(파일을 더블클릭해 연 경우 등) HTML에 넣어 둔 샘플을 씀
+  let SAMPLE = {};
+  try { SAMPLE = JSON.parse(document.getElementById('sample-data').textContent); } catch (e) {}
+  Promise.all(['equity', 'holdings', 'trades', 'risk', 'system', 'reviews', 'status', 'decision', 'briefing', 'tuning', 'kodex200', 'spx'].map(n =>
+    fetch('data/' + n + '.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => SAMPLE[n] || [])
+  // 11-12 KOSPI 일봉 예비값(Supabase)은 기다리지 않고 뒤에서 받음 — 비교 기준이 KODEX 200 이라 첫 화면에 필요 없음
+  ).concat(Promise.resolve().then(() => { loadKD(); }))).then(([equity, holdings, trades, risk, system, reviews, status, decision, briefing, tuning, kodex200, spx]) => {
+    TUNING = Array.isArray(tuning) ? tuning : [];
+    BM = kodex200 && kodex200.days ? kodex200 : null;
+    SPX = spx && spx.days && spx.base ? spx : null;   // 11-17 S.Lee: S&P 500 참고선   // 11-11 S.Lee: 비교 기준 KODEX 200 (없으면 예전처럼 KOSPI)
+    STATUS = Array.isArray(status) ? {} : status || {};
+    DECISION = Array.isArray(decision) ? {} : decision || {};
+    BRIEF = Array.isArray(briefing) ? {} : briefing || {};
+    // 기록이 아직 없으면(대회 시작 전) 초기 자산 한 점으로 빈 화면을 그림
+    PRE = !equity.length;
+    if (PRE) equity = [{ date: START, total: INIT, kospi: null, regime: null, cap: null }];
+    BASE = { equity, holdings, trades, risk, system, reviews };
+    D = derive(BASE);
+    // 첫 화면은 실시간 잔고(Supabase)를 받은 뒤 한 번에 그림. 예전엔 json(지난 마감 기록)으로 먼저 그렸다가 몇 초 뒤
+    // 최신 값으로 바뀌어 숫자가 튀었음. 4초 안에 안 오면 json 으로 먼저 그리고, 늦게 오면 그때 갱신
+    const live = CFG.supabaseUrl && CFG.supabaseAnonKey;
+    const first = live ? Promise.race([pollLive(), new Promise(r => setTimeout(r, 4000))]) : Promise.resolve();   // 11-12 S.Lee: 기다리는 동안은 Loading 화면 (숫자가 한 번에 맞게 뜸)
+    first.then(() => {
+      if (!LIVE_AT) { fillText(); drawAll(); }   // 실시간 값이 왔으면 pollLive 가 이미 그렸음
+      if (window.bootReady) window.bootReady();   // 11-12 다 그리면 Loading 을 하이라이트 → 누르면 들어감
+      fillLog(); startKospi();
+      if (document.fonts) document.fonts.ready.then(drawAll);   // 웹폰트 적용 후 글자 폭 다시 계산
+      document.querySelectorAll('details.more').forEach(d => d.addEventListener('toggle', () => { if (d.open) drawAll(); }));
+      let w = window.innerWidth, t;
+      window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(drawAll, 150); });
+      startLive(true);
+    });
+  });
+
+  // ---------- 실시간: live/snapshot.py 가 Supabase 에 올린 잔고 스냅샷을 30초마다 확인 ----------
+  let HB_AT = null, HB_OK = false;   // 11-11 데스크톱 연결 신호 (HB_OK = heartbeat 표를 읽을 수 있음)
+  let BASE = null, LIVE_AT = null, PRE = false, STATUS = {}, DECISION = {}, BRIEF = {}, TUNING = [];
+  const CFG = window.DASH_CONFIG || {};
+  const kstDate = iso => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 10);
+  // 날짜별 KOSPI 종가 (supabase/kospi.sql 의 kospi_daily). 잔고 스냅샷·equity.json 에 KOSPI 가 없는 날의 예비값
+  let KD = new Map();
+  let BM = null;   // 11-11 S.Lee: 비교 기준 = KODEX 200 일봉 (data/kodex200.json: 시작일 시가 · 날짜별 종가). 없으면 KOSPI
+  const BMN = () => BM ? 'KODEX 200' : 'KOSPI';
+  let LAST_EQ = null, SPXL = null;   // 11-25 S.Lee: S&P 500 선물 실시간 (supabase/spx.sql → spx_ticks 마지막 줄)
+  let SPX = null;   // 11-17 S.Lee: S&P 500 참고선 (data/spx.json). 한국 날짜 d 에는 d 전날까지의 미국 종가 (미국 장은 한국 장 마감 뒤)
+  const spxRet = date => {
+    if (!SPX) return null;
+    const ks = Object.keys(SPX.days).filter(k => k < date).sort(), k = ks[ks.length - 1];
+    if (!k) return null;
+    const live = SPXL && date === LAST_EQ && SPXL.prev ? SPXL.price / SPXL.prev : 1;   // 11-25 마지막 날은 선물 등락만큼 움직임
+    return SPX.days[k] * live / SPX.base - 1;
+  };
+  const bmClose = date => BM && BM.days[date] ? BM.days[date].c : null;
+  async function loadKD() {
+    const url = (CFG.supabaseUrl || '').replace(/\/$/, ''), key = CFG.supabaseAnonKey || '';
+    if (!url || !key) return;
+    try {
+      const r = await fetch(`${url}/rest/v1/kospi_daily?select=date,close`, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+      if (r.ok) KD = new Map((await r.json()).map(x => [x.date, +x.close]));
+    } catch (e) { /* 예비값 없이 진행 */ }
+  }
+  // 에이전트가 일하는 시간 (08:30 준비 · 손절·익절 감시 시작 ~ 15:35). 상태 표시 On/Off 에만 씀. 장 시간(marketOpen)은 09:00~
+  function opsOpen() {
+    const k = new Date(Date.now() + 9 * 3600e3), wd = k.getUTCDay(), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
+    return wd >= 1 && wd <= 5 && hm >= 830 && hm <= 1535;
+  }
+  function syncOpen() {   // 11-14 데스크톱 sync 가 도는 시간 (params.sync.window 08:00~18:00, 시작 뒤 5분은 여유)
+    const k = new Date(Date.now() + 9 * 3600e3), wd = k.getUTCDay(), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
+    return wd >= 1 && wd <= 5 && hm >= 805 && hm < 1800;
+  }
+  function marketOpen() {
+    const k = new Date(Date.now() + 9 * 3600e3), wd = k.getUTCDay(), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
+    return wd >= 1 && wd <= 5 && hm >= 900 && hm <= 1535;
+  }
+  function liveEquity(snaps) {
+    const byDay = d3.groups(snaps, s => kstDate(s.ts)).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    const json = new Map((BASE.equity || []).map(r => [r.date, r]));
+    // 오늘 줄은 15:45 마감 전까지 equity.json 에 없으므로 직전 마감 값에서 시작하고, 오늘 판단이 있으면 그 값을 씀
+    const first = byDay.length ? byDay[0][0] : '', prior = (BASE.equity || []).filter(r => r.date < first).pop() || {};
+    const acc = new Map(); let regime = prior.regime ?? null, cap = prior.cap ?? null;
+    return byDay.map(([date, rows]) => {
+      let k = null;
+      for (const s of rows) { acc.set(s.account, +s.total); if (s.kospi != null) k = +s.kospi; }
+      const j = json.get(date); if (j) { regime = j.regime ?? regime; cap = j.cap ?? cap; k = k ?? j.kospi; }
+      if (DECISION.time && DECISION.time.slice(0, 10) === date) { regime = DECISION.regime ?? regime; cap = DECISION.cap ?? cap; }
+      return { date, total: d3.sum([...acc.values()]) || INIT, kospi: k, regime, cap };   // 빈 KOSPI 는 derive 에서 채움
+    });
+  }
+  // 마감 기록(equity.json)이 빠진 지난 거래일은 그날 마지막 잔고 스냅샷으로 채움 (마감 실행이 실패한 날 대비). 날짜별로 한 번만 조회
+  const FILL = new Map();
+  async function fillMissingDays(url, h, since, today) {
+    const have = new Set((BASE.equity || []).map(r => r.date));
+    const days = d3.utcDays(toD(since), toD(today)).filter(d => d.getUTCDay() % 6 !== 0).map(d => d.toISOString().slice(0, 10))
+      .filter(d => !have.has(d) && !FILL.has(d));
+    await Promise.all(days.map(async d => {   // 11-12 빠진 날들을 한 번에 (예전엔 하나씩 차례로)
+      const next = d3.utcDay.offset(toD(d), 1).toISOString().slice(0, 10);
+      try {
+        const r = await fetch(`${url}/rest/v1/snapshots?select=ts,total,kospi&ts=gte.${d}T00:00:00%2B09:00&ts=lt.${next}T00:00:00%2B09:00&order=ts.desc&limit=1`, { headers: h });
+        if (!r.ok) return;   // 실패하면 다음 회차에 다시
+        const s = (await r.json())[0];
+        FILL.set(d, s ? { date: d, total: +s.total, kospi: s.kospi != null ? +s.kospi : null, regime: null, cap: null } : null);   // 스냅샷도 없으면(휴장) 비움
+      } catch (e) { /* 다음 회차에 다시 */ }
+    }));
+    const rows = [...FILL.values()].filter(Boolean);
+    for (const r of rows) {   // 11-12 마감 기록이 없는 날은 국면 · 상한을 그 전 마감 기록에서 이어받음 (도넛 상한 호)
+      const prev = (BASE.equity || []).filter(x => x.date < r.date && x.regime).pop();
+      if (prev && r.regime == null) { r.regime = prev.regime; r.cap = prev.cap; }
+    }
+    return rows;
+  }
+  async function pollLive() {
+    const url = (CFG.supabaseUrl || '').replace(/\/$/, ''), key = CFG.supabaseAnonKey || '';
+    const since = CFG.liveSince || START, today = kstDate(new Date().toISOString());
+    const h = { apikey: key, Authorization: 'Bearer ' + key };
+    try {
+      const json = n => fetch('data/' + n + '.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const [, snaps, latest, st, dc, bf, tick, hb, spxT] = await Promise.all([
+        loadKD(),
+        // 오늘 스냅샷만 (하루 최대 약 430개). 대회 시작부터 다 받으면 서버가 1,000개에서 잘라 오래된 것만 와서 11-05 10:28에 멈췄음.
+        // 지난 날은 에이전트가 마감(15:45) 때 쓴 equity.json 을 씀
+        fetch(`${url}/rest/v1/snapshots?select=ts,account,total,kospi&ts=gte.${today}T00:00:00%2B09:00&order=ts.asc&limit=1000`, { headers: h }).then(r => r.ok ? r.json() : []),
+        fetch(`${url}/rest/v1/snapshots?select=ts,account,holdings&order=ts.desc&limit=20`, { headers: h }).then(r => r.ok ? r.json() : []),
+        json('status'), json('decision'), json('briefing'),   // 에이전트가 실행할 때마다 push 하므로 페이지를 열어 둔 채로도 갱신
+        fetch(`${url}/rest/v1/kospi_ticks?select=ts,price&order=ts.desc&limit=1`, { headers: h }).then(r => r.ok ? r.json() : []).catch(() => []),
+        // 11-11 S.Lee: 데스크톱 연결 신호 (supabase/heartbeat.sql, sync 가 1분마다). 표가 없으면 null → 잔고 스냅샷으로 판단
+        fetch(`${url}/rest/v1/heartbeat?select=ts,info&host=eq.desktop&limit=1`, { headers: h }).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${url}/rest/v1/spx_ticks?select=ts,price,prev_close&order=ts.desc&limit=1`, { headers: h }).then(r => r.ok ? r.json() : []).catch(() => [])   // 11-25 S&P 500 선물
+      ]);
+      const sx = (spxT || [])[0], spxOld = SPXL && SPXL.price;
+      SPXL = sx && Date.now() - new Date(sx.ts) < 4 * 864e5 ? { price: +sx.price, prev: +sx.prev_close } : null;   // 나흘 넘게 묵은 값은 안 씀
+      const spxMoved = (SPXL && SPXL.price) !== spxOld;
+      if (Array.isArray(hb)) { HB_AT = hb[0] ? hb[0].ts : null; HB_OK = true; }
+      if (st && !Array.isArray(st)) STATUS = st;
+      if (dc && !Array.isArray(dc)) DECISION = dc;
+      if (bf && !Array.isArray(bf)) BRIEF = bf;
+      if (!snaps.length) {   // 오늘 스냅샷이 없어도(밤 · 장 전 · PC 꺼짐) 마감 기록이 빠진 지난 거래일은 그날 마지막 스냅샷으로 채움
+        const filled = await fillMissingDays(url, h, since, today), have = new Set((BASE.equity || []).map(r => r.date));
+        const add = filled.filter(r => r.date < today && !have.has(r.date));
+        if ((add.length || spxMoved) && D) { D = derive({ ...BASE, equity: (BASE.equity || []).concat(add).sort((a, b) => a.date < b.date ? -1 : 1) }); fillText(); drawAll(); }
+        else { try { agentStatus(); } catch (e) { /* 아직 그리기 전 */ } }   // 밤에도 서버 점은 30초마다 갱신
+        return;
+      }
+      const holdings = [];
+      for (const acc of new Set(latest.map(x => x.account))) { const s = latest.find(x => x.account === acc); if (s) holdings.push(...(s.holdings || [])); }
+      LIVE_AT = snaps[snaps.length - 1].ts; PRE = false;
+      const filled = await fillMissingDays(url, h, since, today);
+      const eqLive = (BASE.equity || []).concat(filled).filter(r => r.date < today && r.date >= since).sort((a, b) => a.date < b.date ? -1 : 1)
+        .concat(liveEquity(snaps)), tk = (tick || [])[0], lastRow = eqLive[eqLive.length - 1];
+      // 오늘 KOSPI 끝점은 실시간 KOSPI 카드와 같은 네이버 1분봉으로 (잔고 스냅샷의 키움 지수는 조금 늦음) → 누적 수익률 기준 통일
+      if (tk && lastRow && kstDate(tk.ts) === lastRow.date) {
+        lastRow.kospi = +tk.price;
+        if (BM && !bmClose(lastRow.date)) {   // 11-11 S.Lee: KODEX 200 오늘 종가는 마감 뒤에 올라오므로 장중엔 KOSPI 1분봉 등락률로 추정 (오차는 보통 0.1%p 안팎)
+          const pd = Object.keys(BM.days).filter(x => x < lastRow.date).sort().pop(), kp0 = pd && KD.get(pd);
+          if (pd && kp0) lastRow.bm = BM.days[pd].c * (+tk.price / kp0);
+        }
+      }
+      D = derive({ ...BASE, equity: eqLive, holdings: holdings.length ? holdings : BASE.holdings });
+      if (lastPointer !== 'mouse') tip.hidden = true;   // 터치로 고정한 말풍선은 누른 순간 값이라, 새 값이 오면 닫음
+      fillText(); drawAll();
+    } catch (e) { /* 다음 회차에 다시 시도 */ }
+  }
+  function startLive(polled) {
+    if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) return;
+    if (!polled) pollLive();   // 첫 화면에서 이미 한 번 받았으면 바로 다시 받지 않음
+    setInterval(() => { if (!document.hidden) pollLive(); }, 10000);   // 11-12 S.Lee: 30초 → 10초
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });   // 휴대폰에서 다른 앱 갔다 오면 바로 갱신
+  }
+
+  // 11-10 S.Lee: 대회 게시판 기준으로 맞춤. 키움 계좌 잔고는 매매마다 수수료를 대회 집계보다 약 0.1%p 더 떼어
+  // (11-05 +0.09%p · 11-06 +0.16%p · 11-09 +0.21%p 차이가 누적 매매대금의 약 0.1%와 일치) → 그날까지의 누적 매매대금 × 0.1% 를 더해 보여줌
+  const OFFICIAL_ADJ = 0;   // 11-12 S.Lee: 대회 게시판 기준 보정(누적 매매대금 × 0.1%) 없앰 → 키움 계좌 잔고 그대로 (예전 0.001)
+  const adjUpTo = (trades, date) => OFFICIAL_ADJ * d3.sum(trades.filter(t => String(t.time).slice(0, 10) <= date), t => +t.amount || (+t.qty * +t.price) || 0);
+  function derive(d) {   // 비교선(kospi · kret · kday 이름은 그대로) 값은 KODEX 200 일봉 (BM), BM 이 없으면 KOSPI
+    // KOSPI: 기록값 → 없으면 kospi_daily 종가 → 그래도 없으면 전날 값
+    let kp = null;
+    const eq = d.equity.map(r => { const k = (BM ? (bmClose(r.date) ?? r.bm) : +(r.kospi ?? KD.get(r.date))) || kp; kp = k; return { ...r, d: toD(r.date), total: +r.total + adjUpTo(d.trades, r.date), kiwoom: +r.total, kospi: k }; });
+    // KOSPI 기준 = 대회 시작일 시가 (config.js kospiStart). 첫날 값을 기준으로 하면 첫날 등락이 빠짐. 없으면 첫 기록값
+    const k0 = BM ? +BM.start : +CFG.kospiStart || (eq.find(r => r.kospi) || {}).kospi;   // KODEX 200 은 시작일 시가
+    let peak = INIT;   // 고점은 시작 원금부터 (첫날 손실도 낙폭으로 잡음)
+    LAST_EQ = eq.length ? eq[eq.length - 1].date : null;
+    eq.forEach((r, i) => {
+      r.ret = r.total / INIT - 1; r.kret = k0 && r.kospi ? r.kospi / k0 - 1 : 0; r.sret = spxRet(r.date);
+      r.dret = CFG.depositRate ? CFG.depositRate * Math.max(0, (r.d - toD(START)) / 864e5) / 365 : null;   // 11-21 은행 예금 (단리, 세전)
+      const kPrev = i ? eq[i - 1].kospi : k0;
+      r.day = r.total / (i ? eq[i - 1].total : INIT) - 1; r.kday = r.kospi && kPrev ? r.kospi / kPrev - 1 : 0;   // 첫날은 시작 원금·시작일 시가 대비
+      peak = Math.max(peak, r.total); r.dd = r.total / peak - 1;
+    });
+    const last = eq[eq.length - 1], prevFri = eq.length > 5 ? eq[eq.length - 6] : { total: INIT };   // 5거래일 전 마감, 없으면 시작 원금
+    const trades = d.trades.map(t => ({ ...t, d: toD(t.time), qty: +t.qty, price: +t.price, amount: +t.amount, confidence: +t.confidence }));
+    const hold = d.holdings.map(h => ({ ...h, value: +h.value, pnl: +h.pnl_pct }));
+    trades.filter(t => t.side === '매수').forEach(b => {
+      const s = trades.find(x => x.side === '매도' && x.code === b.code && x.d >= b.d);
+      const h = hold.find(x => x.code === b.code);
+      b.outcome = s ? s.price / b.price - 1 : h ? +h.price / b.price - 1 : null;
+      b.status = s ? '청산' : h ? '보유 중' : '';
+    });
+    const stock = hold.reduce((s, h) => s + h.value, 0);
+    return {
+      eq, last, trades, hold, risk: d.risk, reviews: d.reviews,
+      system: d.system.map(s => ({ ...s, d: toD(s.date), tokens: +s.tokens_k, fail: +s.failures, runs: +s.runs })),
+      ret: last.total / INIT - 1, kret: last.kret, alpha: last.ret - last.kret, week: last.total / prevFri.total - 1,
+      mdd: d3.min(eq, r => r.dd) || 0, stock, cash: last.total - stock, cap: +last.cap || null,
+      turnover: trades.reduce((s, t) => s + t.amount, 0) / (INIT * 2),
+      tradeDays: new Set(trades.map(t => String(t.time).slice(0, 10))).size,
+      daysLeft: Math.round((Date.parse(END) - Date.parse(last.date)) / 864e5),
+      totalDays: Math.round((Date.parse(END) - Date.parse(T0)) / 864e5)
+    };
+  }
+
+  // 실현 손익: 체결 순서대로 종목별 평단(매수 수수료 포함)을 쌓고, 매도할 때 그 평단으로 차익 계산
+  function realized(trades) {
+    const cs = CFG.costs || { fee: 0, sellTax: 0, taxFree: [] }, pos = new Map();
+    const out = { net: 0, sell: 0, cost: 0, fees: 0, n: 0 };
+    for (const t of [...trades].sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id)) {
+      const p = pos.get(t.code) || { qty: 0, cost: 0, fee: 0 };
+      if (t.side === '매수') {
+        p.qty += t.qty; p.cost += t.amount; p.fee += t.amount * cs.fee;
+      } else if (p.qty > 0) {
+        const q = Math.min(t.qty, p.qty), f = q / p.qty;
+        const sellFee = t.price * q * (cs.fee + (cs.taxFree.includes(t.code) ? 0 : cs.sellTax));
+        out.sell += t.price * q; out.cost += p.cost * f; out.fees += p.fee * f + sellFee; out.n += 1;
+        p.qty -= q; p.cost -= p.cost * f; p.fee -= p.fee * f;
+      }
+      pos.set(t.code, p);
+    }
+    out.net = out.sell - out.cost - out.fees;
+    return out;
+  }
+
+  function fillText() {
+    const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + won(Math.abs(Math.round(v))) + '원';
+    const rz = realized(D.trades), pl = rz.net, total = D.ret * INIT;   // 총 손익 = 현재 자산 − 시작 원금 (11-05 S.Lee 양도차익 대신). 양도차익 = 판 종목의 (매도금액 − 매도 수수료·세금) − (평단 × 수량 + 매수 수수료)
+    $('pnl-won').textContent = pct(D.ret);   // 11-10 S.Lee: 금액 대신 수익률 (금액은 툴팁)
+    $('pnl-won').classList.toggle('neg', total < 0); document.querySelector('.hero-card').classList.toggle('neg', total < 0);   // 손실은 파랑 (국내 증시 관례)
+    const rtip = `<div class="t">수익률 ${pct(D.ret)} · 손익 ${signed(total)}</div><p class="tp">키움 계좌 잔고 기준 (${won(Math.round(D.last.kiwoom || D.last.total))}원)</p>`;   // 11-10 S.Lee: 실현 · 미실현을 나누지 않고 손익 하나로
+    tipTarget($('realized'), rtip);
+    { const e = D.eq, pv = e.length > 1 ? e[e.length - 2].total : INIT, today = D.last.total / pv - 1, tn = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+      const pp = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(2) + '%p';
+      // 11-21 S.Lee: 최대 낙폭 · 체결 · 손익 빼고 비교 기준별 대비 (KODEX 200 · S&P 500 · 은행 예금)
+      const lastOf = k => { const r = [...e].reverse().find(r => r[k] != null); return r ? r[k] : null; };
+      const vs = k => { const b = lastOf(k); return b == null ? ['—', ''] : [pp(D.ret - b), tn(D.ret - b)]; };
+      const it = [[BMN() + ' 대비', pp(D.alpha), tn(D.alpha)], ['S&P 500 대비', ...vs('sret')], ['은행 예금 대비', ...vs('dret')],
+                  ['오늘', pct(today), tn(today)], ['누적 손익', signed(total), tn(total)], ['회전율', D.turnover.toFixed(2) + '배', '']];
+      $('hero-kpi').innerHTML = it.map(([k, v, c]) => `<div class="hk"><span class="k">${esc(k)}</span><span class="v ${c}">${esc(v)}</span></div>`).join(''); }
+    $('k-week').textContent = pct(D.week); tone($('k-week'), D.week);
+    $('k-mdd').textContent = pct(D.mdd); tone($('k-mdd'), D.mdd);
+    $('k-kospi').textContent = pct(D.kret); tone($('k-kospi'), D.kret);
+    { const t = $('bm-title'), a = $('bm-alpha-sub'); if (t) t.textContent = BMN(); if (a) a.textContent = `Sigma Engine − ${BMN()} (%p)`; }   // 11-11 비교 기준 이름
+    const closed = D.trades.filter(t => t.side === '매수' && t.status === '청산'), wins = closed.filter(t => t.outcome > 0).length;
+    $('k-win').textContent = closed.length ? Math.round(wins / closed.length * 100) + '%' : '—';
+    $('k-win-sub').textContent = '청산 ' + closed.length + '건 중 ' + wins + '건 수익';
+  }
+
+  function drawAll() {
+    if (!D) return;
+    hero(); sparkLine($('sp-kospi'), D.eq.map(r => r.kospi), '#bdbdbd'); winDots($('sp-win'));
+    sparkBars($('sp-week'), D.eq.slice(-5).map(r => r.day)); drawdown($('sp-dd'));
+    agentStatus(); calendar(); decisionCard(); donut(); pnl(); scatter(); tokens(); review(); limits(); alpha(); drawKospi(); drawFlow();
+    animated = true;
+  }
+
+  // ---------- KOSPI 실시간: supabase/kospi.sql 이 1분마다 채우는 kospi_ticks 를 읽음 ----------
+  let KX = null, KY = [], KYday = null;   // KX 오늘, KY 전일 (분당 1~2개)
+  async function pollKospi() {
+    const url = (CFG.supabaseUrl || '').replace(/\/$/, ''), key = CFG.supabaseAnonKey || '';
+    // 한 번에 최대 1,000행이라 오늘·전일을 따로 받음 (하루치가 최대 약 800행)
+    const get = async q => { const r = await fetch(`${url}/rest/v1/kospi_ticks?select=*&${q}`, { headers: { apikey: key, Authorization: 'Bearer ' + key } }); return r.ok ? (await r.json()).reverse() : []; };
+    // 장 마감 종가는 15:30 이후 봉(15:31~15:32)에 찍히므로 시간축 끝(15:30)에 맞춤
+    const rowsOf = (rows, d) => rows.filter(x => kstDate(x.ts) === d).map(x => ({ t: new Date(Math.min(Date.parse(x.ts), Date.parse(d + 'T15:30:00+09:00'))), v: +x.price, p: +x.prev_close, vol: x.volume == null ? null : +x.volume }));
+    try {
+      const rows = await get('order=ts.desc&limit=1000');
+      if (rows.length) {
+        const day = kstDate(rows[rows.length - 1].ts);
+        KX = rowsOf(rows, day);
+        if (KYday?.day !== day) {   // 전일은 하루에 한 번만 받음
+          const prev = await get(`ts=lt.${encodeURIComponent(day + 'T00:00:00+09:00')}&order=ts.desc&limit=1000`);
+          const yday = prev.length ? kstDate(prev[prev.length - 1].ts) : null;
+          // 전일 선은 오늘 시간축에 겹쳐 그림. 예전(Yahoo) 데이터는 종가가 15:00에 찍혀 있어 마지막 점을 15:30으로 옮김
+          const shift = yday ? Date.parse(day) - Date.parse(yday) : 0, close = new Date(day + 'T15:30:00+09:00');
+          KY = yday ? rowsOf(prev, yday).map(d => ({ ...d, t: new Date(+d.t + shift) })) : [];
+          if (KY.length && hmOf(KY[KY.length - 1].t) >= 1500) KY[KY.length - 1].t = close;
+          KYday = { day };
+        }
+      }
+    } catch (e) { /* 다음 회차에 다시 시도 */ }
+    drawKospi();
+  }
+  const hmOf = t => { const s = t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }); return +s.replace(':', ''); };
+  function startKospi() {
+    if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) {
+      none($('ch-fl'), '수급 데이터 저장소가 연결되지 않았어요.');
+      return none($('ch-kx'), 'KOSPI 데이터 저장소가 연결되지 않았어요.');
+    }
+    pollKospi(); pollFlow();
+    setInterval(() => { if (!document.hidden && marketOpen()) { pollKospi(); pollFlow(); } }, 20000);   // 11-12 S.Lee: 1분 → 20초 (Supabase 수집도 20초)
+  }
+
+  // ---------- 투자자별 순매수: supabase/flow.sql 이 1분마다 채우는 investor_flow (억 원, 장 시작부터 누적) ----------
+  let FL = null;
+  const AXL = { kx: 0, fl: 0, kxUsed: 0, flUsed: 0 };   // KOSPI·순매수 두 칸의 왼쪽 여백을 맞춰 시간축을 세로로 정렬
+  async function pollFlow() {
+    const url = (CFG.supabaseUrl || '').replace(/\/$/, ''), key = CFG.supabaseAnonKey || '';
+    try {
+      const r = await fetch(`${url}/rest/v1/investor_flow?select=*&order=ts.desc&limit=500`, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+      if (r.ok) {
+        const rows = (await r.json()).reverse();
+        const day = rows.length ? kstDate(rows[rows.length - 1].ts) : null;
+        // 15:30 이후 확정값은 시간축 끝(15:30)에 맞춤
+        FL = rows.filter(x => kstDate(x.ts) === day).map(x => ({ t: new Date(Math.min(Date.parse(x.ts), Date.parse(day + 'T15:30:00+09:00'))),
+          f: +x.foreign_net, i: +x.inst_net, p: +x.personal_net }));
+      }
+    } catch (e) { /* 다음 회차에 다시 시도 */ }
+    drawFlow();
+  }
+  const flowEok = v => (v > 0 ? '+' : v < 0 ? '−' : '') + won(Math.abs(Math.round(v))) + '억';
+  // 주체별 색 (막대 방향이 순매수↑·순매도↓를 나타내므로 색은 주체 구분에만 씀)
+  const FLS = [{ k: 'f', n: '외국인', c: '#f0f0f0' }, { k: 'i', n: '기관', c: '#8f8f8f' }, { k: 'p', n: '개인', c: '#e0b84a' }];
+  function drawFlow(nested) {
+    const el = $('ch-fl'), kv = $('fl-kv');
+    if (!FL || !FL.length) { kv.innerHTML = ''; $('fl-asof').textContent = ''; return none(el, '수급 데이터를 기다리는 중이에요.'); }
+    const L = FL[FL.length - 1], day = kstDate(L.t.toISOString());
+    const hm = t => t.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
+    const narrow = el.clientWidth < 520, MIN = narrow ? 10 : 5, STEP = MIN * 60000, N = 390 / MIN;   // 휴대폰은 막대가 너무 가늘어서 10분
+    $('fl-asof').textContent = md(toD(day)) + ' ' + hm(L.t) + (marketOpen() ? ' 기준' : ' 장 마감') + `, ${MIN}분 막대, 억 원`;
+    // 머리줄 = 범례 + 장 시작부터 누적 순매수 (빨강 순매수 · 파랑 순매도)
+    const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+    kv.innerHTML = FLS.map(s => `<span><span class="k"><i class="fl-sw" style="background:${s.c}"></i>${s.n}</span><span class="v ${cls(L[s.k])}">${flowEok(L[s.k])}</span></span>`).join('');
+    // 구간별 순매수 = 구간 끝 누적 − 직전 구간 끝 누적 (첫 구간은 0부터)
+    const open = Date.parse(day + 'T09:00:00+09:00'), bk = new Map();
+    FL.forEach(d => { const k = Math.min(N - 1, Math.max(0, Math.floor((+d.t - open - 1) / STEP))); bk.set(k, d); });   // 09:00~15:30, 칸마다 마지막 값
+    let pf = { f: 0, i: 0, p: 0 };
+    const B = [...bk.keys()].sort((u, v) => u - v).map(k => { const d = bk.get(k), r = { k, t0: new Date(open + k * STEP), t1: new Date(open + (k + 1) * STEP), f: d.f - pf.f, i: d.i - pf.i, p: d.p - pf.p, cf: d.f, ci: d.i, cp: d.p }; pf = d; return r; });
+    // 한 줄에 세 주체를 나란히 (칸마다 외국인 · 기관 · 개인 막대 3개)
+    const top = 8, PH = narrow ? 150 : 190, bot = top + PH;
+    const { svg, W, H } = svgIn(el, bot + 22);
+    // 눈금은 상위 5%를 뺀 크기에 맞춤 (장 마감 확정값 같은 튀는 막대 하나에 나머지가 눌리지 않게). 넘치는 막대는 끝을 잘라 흰 선으로 표시
+    const A = B.flatMap(r => FLS.map(s => Math.abs(r[s.k]))).sort(d3.ascending), M = Math.min(d3.max(A), (d3.quantile(A, .95) || 0) * 1.3) || d3.max(A) || 1;
+    const y = d3.scaleLinear([-M, M], [bot, top]).nice(4).clamp(true), [lo, hi] = y.domain();
+    const tick = v => (v > 0 ? '+' : v < 0 ? '−' : '') + won(Math.abs(v));
+    AXL.fl = d3.max(y.ticks(4), v => textW(svg, tick(v))) + 10; AXL.flUsed = Math.max(AXL.kx, AXL.fl);
+    const m = { l: AXL.flUsed, r: 8 };
+    if (!nested && KX && KX.length && AXL.kxUsed !== AXL.flUsed) drawKospi(true);
+    const x = d3.scaleUtc([new Date(open), new Date(open + N * STEP)], [m.l, W - m.r]);
+    const slot = x(new Date(open + STEP)) - x(new Date(open)), pad = Math.max(1, slot * .18), bw = Math.max(1, (slot - pad) / 3);
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).attr('stroke', d => d === 0 ? '#5a5a5a' : C.grid);
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 8).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.muted).text(tick);
+    FLS.forEach((s, j) => {
+      const bx = r => x(r.t0) + pad / 2 + j * bw;
+      svg.append('g').selectAll('rect').data(B).join('rect').attr('x', bx).attr('width', Math.max(1, bw - (bw > 3 ? .5 : 0)))
+        .attr('y', r => y(Math.max(0, r[s.k]))).attr('height', r => Math.abs(y(r[s.k]) - y(0))).attr('fill', s.c).attr('opacity', .9);
+      svg.append('g').selectAll('line').data(B.filter(r => r[s.k] > hi || r[s.k] < lo)).join('line').attr('x1', bx).attr('x2', r => bx(r) + bw)
+        .attr('y1', r => r[s.k] > 0 ? top + 1 : bot - 1).attr('y2', r => r[s.k] > 0 ? top + 1 : bot - 1).attr('stroke', '#fff').attr('stroke-width', 2);
+    });
+    [[hi, '순매수 ↑'], [lo, '순매도 ↓']].forEach(([v, t]) => svg.append('text').attr('x', W - m.r).attr('y', y(v) + (v > 0 ? 10 : -4)).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.muted)
+      .attr('stroke', '#141414').attr('stroke-width', 3).attr('paint-order', 'stroke').text(t));
+    [9, 11, 13, 15].forEach(h => svg.append('text').attr('x', x(new Date(`${day}T${String(h).padStart(2, '0')}:00:00+09:00`))).attr('y', H - 6).attr('text-anchor', h === 9 ? 'start' : 'middle').attr('font-size', 11).attr('fill', C.muted).text(h + ':00'));
+    const hl = svg.append('rect').attr('y', top).attr('height', PH).attr('width', slot).attr('fill', 'rgba(255,255,255,.06)').attr('opacity', 0);
+    const byK = new Map(B.map(r => [r.k, r]));
+    const pick = r => { hl.attr('x', x(r.t0)).attr('opacity', 1); return `<div class="t">${hm(r.t0)}~${hm(r.t1)} 순매수</div>${FLS.map(s => row(s.n, flowEok(r[s.k]), cls(r[s.k]))).join('')}<div class="t" style="margin-top:6px">${hm(r.t1)}까지 누적</div>${row('외국인', flowEok(r.cf), cls(r.cf))}${row('기관', flowEok(r.ci), cls(r.ci))}${row('개인', flowEok(r.cp), cls(r.cp))}`; };
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', bot).attr('fill', 'transparent')
+      .on('pointermove pointerdown', ev => {
+        const k = Math.floor((+x.invert(d3.pointer(ev)[0]) - open) / STEP), r = byK.get(k);
+        if (!r) { hideTip(); hl.attr('opacity', 0); return; }
+        showTip(ev, pick(r));
+      })
+      .on('pointerleave', () => { hideTip(); hl.attr('opacity', 0); })
+      .call(tipAxis, B, pick, () => hl.attr('opacity', 0), hl.node(), '투자자별 순매수, 좌우 화살표로 시간 이동');
+  }
+  // RSI(14), Wilder 평활
+  function rsiOf(vals, n = 14) {
+    const out = vals.map(() => null); let g = 0, l = 0;
+    for (let i = 1; i < vals.length; i++) {
+      const d = vals[i] - vals[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+      if (i <= n) { g += up / n; l += dn / n; if (i < n) continue; }
+      else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; }
+      out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+    }
+    return out;
+  }
+  function drawKospi(nested) {
+    const el = $('ch-kx');
+    if (!KX || !KX.length) return none(el, 'KOSPI 데이터를 기다리는 중이에요.');
+    const L = KX[KX.length - 1], prev = L.p || (KY.length ? KY[KY.length - 1].v : KX[0].v), chg = L.v / prev - 1, col = chg >= 0 ? C.up : C.down;
+    const hm = t => t.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
+    const f2 = v => v.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const R = rsiOf(KX.map(d => d.v)); KX.forEach((d, i) => { d.r = R[i]; d.up = i ? d.v >= KX[i - 1].v : true; });
+    const hasVol = KX.some(d => d.vol), lastR = R[R.length - 1];
+    $('kx-val').textContent = f2(L.v);
+    $('kx-chg').textContent = (chg >= 0 ? '▲ ' : '▼ ') + f2(Math.abs(L.v - prev)) + ' (' + pct(chg) + ')'; tone($('kx-chg'), chg);
+    $('kx-rsi').textContent = lastR == null ? '' : 'RSI ' + Math.round(lastR); tone($('kx-rsi'), lastR == null ? 0 : lastR >= 70 ? 1 : lastR <= 30 ? -1 : 0);
+    // 11-10 머리글 칩: 지수 · 등락률 · RSI 만
+    ['kx-chip', 'kx-row'].forEach(id => { const kc = $(id); kc.hidden = false;   // PC 는 머리글 칩, 폰은 수익률 카드 맨 위
+      kc.innerHTML = `KOSPI <b>${f2(L.v)}</b> <span class="kc-chg">${pct(chg)}</span>` + (lastR == null ? '' : ` <span class="kc-rsi">RSI ${Math.round(lastR)}</span>`);
+      tone(kc.querySelector('.kc-chg'), chg); if (lastR != null) tone(kc.querySelector('.kc-rsi'), lastR >= 70 ? 1 : lastR <= 30 ? -1 : 0); });
+    $('kx-asof').textContent = md(toD(kstDate(L.t.toISOString()))) + ' ' + hm(L.t) + (marketOpen() ? ' 기준' : ' 장 마감');
+    // 세 칸: 가격 · 거래량 · RSI (같은 시간축)
+    const narrow = el.clientWidth < 520, gap = 12;
+    const P = { t: 10, h: narrow ? 140 : 170 }, V = { h: hasVol ? (narrow ? 34 : 48) : 0 }, Q = { h: narrow ? 44 : 58 };
+    V.t = P.t + P.h + gap; Q.t = V.t + V.h + (V.h ? gap : 0);
+    const { svg, W, H } = svgIn(el, Q.t + Q.h + 22);
+    const all = KX;   // 11-10 S.Lee: 전일 선은 안 그림 (가격 범위도 오늘 값 기준)
+    const y = d3.scaleLinear([Math.min(prev, d3.min(all, d => d.v)), Math.max(prev, d3.max(all, d => d.v))], [P.t + P.h, P.t]).nice(4);
+    AXL.kx = d3.max(y.ticks(4), v => textW(svg, won(v))) + 10; AXL.kxUsed = Math.max(AXL.kx, AXL.fl);
+    const m = { l: AXL.kxUsed, r: 8 };
+    if (!nested && FL && FL.length && AXL.flUsed !== AXL.kxUsed) drawFlow(true);
+    const day = kstDate(L.t.toISOString());
+    const x = d3.scaleUtc([new Date(day + 'T09:00:00+09:00'), new Date(day + 'T15:30:00+09:00')], [m.l, W - m.r]);
+    const lab = (t, yy) => svg.append('text').attr('x', W - m.r).attr('text-anchor', 'end').attr('y', yy + 10).attr('font-size', 10).attr('fill', C.muted).text(t);
+    // 가격
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).attr('stroke', C.grid);
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 8).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', C.muted).text(won);
+    [9, 11, 13, 15].forEach(h => svg.append('text').attr('x', x(new Date(`${day}T${String(h).padStart(2, '0')}:00:00+09:00`))).attr('y', H - 6).attr('text-anchor', h === 9 ? 'start' : 'middle').attr('font-size', 11).attr('fill', C.muted).text(h + ':00'));
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(prev)).attr('y2', y(prev)).attr('stroke', '#8a8a8a').attr('stroke-dasharray', '3 4');
+    svg.append('text').attr('x', m.l + 4).attr('y', y(prev) - 5).attr('font-size', 10).attr('fill', C.muted).text('전일');   // 점선 = 전일 종가 (전일 선 대신 이름만)
+    svg.append('path').datum(KX).attr('fill', gradient(svg, 'gKx', col, .3)).attr('d', d3.area().x(d => x(d.t)).y0(P.t + P.h).y1(d => y(d.v)));
+    svg.append('path').datum(KX).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 1.4).attr('stroke-linejoin', 'round').attr('d', d3.line().x(d => x(d.t)).y(d => y(d.v)));
+    svg.append('circle').attr('cx', x(L.t)).attr('cy', y(L.v)).attr('r', 4).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 1.5);
+    // 거래량 (전 분보다 오르면 빨강, 내리면 파랑)
+    if (V.h) {
+      const yv = d3.scaleLinear([0, (d3.quantile(KX.map(d => d.vol || 0).sort(d3.ascending), .98) || 1) * 1.1], [V.t + V.h, V.t]).clamp(true);   // 개장 직후 급증 막대에 눌리지 않게
+      const bw = Math.max(1, (W - m.l - m.r) / 390 - .4);
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', V.t + V.h).attr('y2', V.t + V.h).attr('stroke', C.grid);
+      svg.append('g').selectAll('rect').data(KX.filter(d => d.vol)).join('rect').attr('x', d => x(d.t) - bw / 2).attr('width', bw)
+        .attr('y', d => yv(d.vol)).attr('height', d => V.t + V.h - yv(d.vol)).attr('fill', d => d.up ? C.up : C.down).attr('opacity', .65);
+      lab('거래량', V.t);
+    }
+    // RSI(14): 70 이상 과매수, 30 이하 과매도
+    const yr = d3.scaleLinear([0, 100], [Q.t + Q.h, Q.t]);
+    svg.append('rect').attr('x', m.l).attr('y', yr(70)).attr('width', W - m.l - m.r).attr('height', yr(30) - yr(70)).attr('fill', 'rgba(255,255,255,.03)');
+    [70, 30].forEach(v => {
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yr(v)).attr('y2', yr(v)).attr('stroke', v === 70 ? 'rgba(255,90,74,.45)' : 'rgba(74,163,212,.45)').attr('stroke-dasharray', '3 4');
+      svg.append('text').attr('x', m.l - 8).attr('y', yr(v)).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.muted).text(v);
+    });
+    svg.append('path').datum(KX).attr('fill', 'none').attr('stroke', '#bdbdbd').attr('stroke-width', 1.25).attr('d', d3.line().defined(d => d.r != null).x(d => x(d.t)).y(d => yr(d.r)));
+    lab('RSI', Q.t - 2);
+    // 세 칸 공통 툴팁
+    const rule = svg.append('line').attr('y1', P.t).attr('y2', Q.t + Q.h).attr('stroke', '#444').attr('opacity', 0);
+    const bis = d3.bisector(d => d.t).center;
+    const pick = d => { const c = d.v / prev - 1; rule.attr('x1', x(d.t)).attr('x2', x(d.t)).attr('opacity', 1); return `<div class="t">${hm(d.t)}</div>${row('KOSPI', f2(d.v))}${row('전일 대비', pct(c), c >= 0 ? 'up' : 'down')}${d.vol ? row('거래량', won(d.vol)) : ''}${d.r != null ? row('RSI', Math.round(d.r), d.r >= 70 ? 'up' : d.r <= 30 ? 'down' : '') : ''}`; };
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', Q.t + Q.h).attr('fill', 'transparent')
+      .on('pointermove pointerdown', ev => showTip(ev, pick(KX[bis(KX, x.invert(d3.pointer(ev)[0]))])))
+      .on('pointerleave', () => { hideTip(); rule.attr('opacity', 0); })
+      .call(tipAxis, KX, pick, () => rule.attr('opacity', 0), rule.node(), '실시간 KOSPI, 좌우 화살표로 시간 이동');
+  }
+
+
+  // ---------- 리스크 한도: agent/config/risk_limits.json 과 같은 값 (대회 내내 고정, 바뀌면 여기도 고칠 것) ----------
+  const RL = { daily: -0.03, total: -0.10, minCash: 0.10, maxPos: 20, maxW: 0.20 };
+  function limits() {
+    const el = $('ch-lim'), tot = D.last.total, sw = tot ? D.stock / tot : 0, cash = 1 - sw;
+    const top = D.hold.reduce((a, h) => (!a || h.value > a.value ? h : a), null), tw = top && tot ? top.value / tot : 0;
+    const p1 = v => (v * 100).toFixed(1) + '%';
+    // 11-10 박문화 코스닥 확대안: 코스닥 합산 상한은 없지만(국면 상한·종목당 5% 만) 비중을 매일 보이게. 막대 = 국면 상한 중 코스닥이 차지한 몫
+    const kq = D.hold.filter(h => (h.exchange || EXCH[h.code]) === 'KOSDAQ'), kw = tot ? d3.sum(kq, h => h.value) / tot : 0;
+    const rows = [
+      { n: '오늘 손실', now: pct(D.last.day), lim: '한도 ' + pct(RL.daily), u: Math.max(0, -D.last.day) / -RL.daily },
+      { n: '누적 손실', now: pct(D.ret), lim: '한도 ' + pct(RL.total), u: Math.max(0, -D.ret) / -RL.total },
+      D.cap ? { n: `주식 비중 (${esc(D.last.regime || '')} 국면 상한)`, now: p1(sw), lim: '상한 ' + p1(D.cap), u: sw / D.cap } : null,
+      { n: `코스닥 비중 (${kq.length}종목 · 합산 상한 없음)`, now: p1(kw), lim: D.cap ? '국면 상한 ' + p1(D.cap) + ' 안' : '종목당 5%', u: D.cap ? kw / D.cap : 0 },
+      { n: '현금 비중', now: p1(cash), lim: '최소 ' + p1(RL.minCash), u: sw / (1 - RL.minCash) },   // 최소 현금을 남기고 쓸 수 있는 몫 중 얼마나 썼나
+      { n: '보유 종목 수', now: D.hold.length + '개', lim: '최대 ' + RL.maxPos + '개', u: D.hold.length / RL.maxPos },
+      { n: '종목당 최대 비중' + (top ? ` (${esc(top.name)})` : ''), now: p1(tw), lim: '한도 ' + p1(RL.maxW), u: tw / RL.maxW }
+    ].filter(Boolean);
+    const col = u => u >= .9 ? C.redHi : u >= .6 ? '#e0b84a' : '#8f8f8f';
+    el.innerHTML = rows.map(r => `<div class="lim-row"><span>${r.n}</span><span class="now">${r.now}<small>${r.lim}, ${Math.round(Math.min(r.u, 9.99) * 100)}%</small></span>
+      <div class="track"><i style="width:${Math.min(1, r.u) * 100}%;background:${col(r.u)}"></i></div></div>`).join('');
+  }
+  // ---------- 일별 초과수익: 날짜별 (Sigma Engine 일수익 − KOSPI 일수익) ----------
+  function alpha() {
+    const el = $('ch-alpha'), rows = D.eq.map(r => ({ d: r.d, v: r.day - r.kday, day: r.day, kday: r.kday, err: !!CAL_NOTE[r.d.toISOString().slice(0, 10)] }));   // 11-16 S.Lee: 시스템 오류 날은 회색 · '오류'
+    if (!rows.length) return none(el, '첫 마감 기록을 기다리는 중이에요.');
+    const { svg, W, H } = svgIn(el, 200), lab = rows.length <= 12, top = 18 + (lab ? 14 : 0), bot = H - 24 - (lab ? 16 : 0);   // 막대 끝 값 글자 자리
+    const M = d3.max(rows, r => Math.abs(r.v)) || .01, y = d3.scaleLinear([-M, M], [bot, top]).nice(4);
+    const tf = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1);
+    const m = { l: d3.max(y.ticks(4), v => textW(svg, tf(v))) + 10, r: 8 };
+    const x = d3.scaleBand(rows.map(r => +r.d), [m.l, W - m.r]).paddingInner(.25).paddingOuter(.1), bw = Math.min(x.bandwidth(), 46), off = (x.bandwidth() - bw) / 2;
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).attr('stroke', d => d === 0 ? '#5a5a5a' : C.grid);
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 8).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.muted).text(tf);
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', r => x(+r.d) + off).attr('width', bw)
+      .attr('y', r => y(Math.max(0, r.v))).attr('height', r => Math.max(1, Math.abs(y(r.v) - y(0)))).attr('fill', r => r.err ? '#5a5a5a' : r.v >= 0 ? C.up : C.down).attr('opacity', .9)
+      .call(tipMark, r => `<div class="t">${md(r.d)}</div>${row('초과', tf(r.v) + '%p', r.v >= 0 ? 'up' : 'down')}${row('Sigma Engine', pct(r.day), r.day >= 0 ? 'up' : 'down')}${row(BMN(), pct(r.kday))}`)
+      .on('pointerleave', hideTip);
+    if (lab) svg.append('g').selectAll('text').data(rows).join('text').attr('x', r => x(+r.d) + x.bandwidth() / 2).attr('y', r => r.v >= 0 ? y(r.v) - 5 : y(r.v) + 13)
+      .attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', r => r.err ? C.muted : r.v >= 0 ? C.upHi : C.down).text(r => r.err ? '오류' : tf(r.v));
+    const step = Math.ceil(rows.length / Math.max(1, Math.floor((W - m.l) / 44)));   // 날짜 글자가 겹치지 않게 솎기
+    svg.append('g').selectAll('text').data(rows.filter((r, i) => i % step === 0 || i === rows.length - 1)).join('text').attr('x', r => x(+r.d) + x.bandwidth() / 2).attr('y', H - 6)
+      .attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', C.muted).text(r => md(r.d));
+    const ok = rows.filter(r => !r.err), win = ok.filter(r => r.v > 0).length, nerr = rows.length - ok.length;   // 오류 날은 이긴 날 셈에서 뺌
+    svg.append('text').attr('x', W - m.r).attr('y', 10).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', C.body).text(`${BMN()} 이긴 날 ${win} / ${ok.length}일` + (nerr ? ` · 오류 ${nerr}일 제외` : ''));
+  }
+
+  function hero() {
+    const el = $('ch-hero'), { svg, W, H } = svgIn(el, el.clientWidth < 520 ? (D.eq.length > 1 ? 250 : 170) : 280), rows = D.eq;   // 휴대폰에선 낮게, 하루치(점 하나)면 조금 더 낮게
+    const narrow = W < 520;
+    const neg = D.ret < 0, col = window.VOLT ? C.red : neg ? C.blue : C.red, colHi = window.VOLT ? C.redHi : neg ? '#7cc4ea' : C.redHi;   // 수익률 선 색
+    const sp = rows.filter(r => r.sret != null);   // 11-17 S&P 500 참고선
+    const dp = rows.filter(r => r.dret != null), DPN = '은행 예금';   // 11-21 은행 예금 참고선
+    const lo = Math.min(0, d3.min(rows, r => Math.min(r.ret, r.kret, r.sret ?? 0, r.dret ?? 0))), hi = Math.max(0, d3.max(rows, r => Math.max(r.ret, r.kret, r.sret ?? 0, r.dret ?? 0)));
+    const y0 = d3.scaleLinear([lo, hi], [0, 1]).nice(4), ticks = y0.ticks(4), tstep = ticks.length > 1 ? ticks[1] - ticks[0] : .01, tf = v => (v > 0 ? '+' : '') + (v * 100).toFixed(tstep < .0099 ? 1 : 0) + '%';
+    const lw = Math.max(textW(svg, 'Sigma Engine ' + pct(D.ret), 12), textW(svg, BMN() + ' ' + pct(D.kret), 12), sp.length ? textW(svg, 'S&P 500 ' + pct(sp[sp.length - 1].sret), 12) : 0, dp.length ? textW(svg, DPN + ' ' + pct(dp[dp.length - 1].dret), 12) : 0);
+    const m = { t: narrow ? 12 : 10, r: narrow ? 8 : lw + 18, b: narrow ? 56 : 28, l: d3.max(ticks, v => textW(svg, tf(v))) + 10 };   // 휴대폰은 아래쪽에 범례 자리 (11-10 위 → 아래)
+    // 11-06 S.Lee: 가로축 = 11/2 ~ 마지막 기록일 거래일(주말 뺌). 첫날이 맨 왼쪽, 최신 날짜가 맨 오른쪽 — 날이 늘면 칸이 좁아짐
+    const last = rows[rows.length - 1].d, DAYS = d3.utcDays(toD(START), d3.utcDay.offset(last, 1)).filter(d => d.getUTCDay() % 6 !== 0);
+    const di = new Map(DAYS.map((d, i) => [+d, i])), idx = r => di.get(+r.d) ?? d3.bisectLeft(DAYS, r.d);
+    const Li = Math.max(1, DAYS.length - 1), xi = d3.scaleLinear([0, Li], [m.l, W - m.r]), x = d => xi(idx({ d }));
+    const y = d3.scaleLinear(y0.domain(), [H - m.b, m.t]);
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 8).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', C.muted).text(tf);
+    const per = narrow ? 4 : 7, step = Math.max(1, Math.ceil(DAYS.length / per)), N = DAYS.length - 1;   // 날짜 글씨는 최대 4개(폰)·7개, 첫날·최신 날은 항상
+    const xt = DAYS.filter((d, i) => i === 0 || i === N || (i % step === 0 && N - i >= step * .6)).map(d => ({ d }));
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', r => x(r.d)).attr('y', H - (narrow ? 36 : 8)).attr('font-size', 11).attr('fill', C.muted)
+      .attr('text-anchor', (r, i) => i === 0 ? 'start' : i === xt.length - 1 ? 'end' : 'middle').text(r => md(r.d));
+    // 우리 ↔ KOSPI 격차 색칠: 우리가 위면 빨강(앞섬), 아래면 파랑(뒤짐). KOSPI 선을 기준으로 위·아래를 잘라 칠함
+    const cv = d3.curveMonotoneX, kLine = d3.line().curve(cv).x(r => x(r.d)).y(r => y(r.kret));   // 11-05 부드러운 곡선 (값을 넘어 튀지 않는 monotone). 11-10 직선 시도 후 S.Lee 가 곡선으로 되돌림
+    const defs = svg.append('defs');
+    defs.append('clipPath').attr('id', 'cHeroUp').append('path').datum(rows).attr('d', d3.area().curve(cv).x(r => x(r.d)).y0(m.t - 20).y1(r => y(r.kret)));
+    defs.append('clipPath').attr('id', 'cHeroDn').append('path').datum(rows).attr('d', d3.area().curve(cv).x(r => x(r.d)).y0(H).y1(r => y(r.kret)));
+    const gap = d3.area().curve(cv).x(r => x(r.d)).y0(r => y(r.kret)).y1(r => y(r.ret));
+    // 11-05 꾸밈: 격차 그라데이션 · 선 glow · 끝점 격차 막대+초과수익 배지 · 끝점 맥박 · 첫 진입 애니메이션
+    const fx = !animated, fade = (sel, d) => { if (fx) sel.classed('h-in', true).style('--d', d + 's'); return sel; };
+    const glow = defs.append('filter').attr('id', 'fHeroGlow').attr('filterUnits', 'userSpaceOnUse').attr('x', 0).attr('y', 0).attr('width', W).attr('height', H);
+    glow.append('feGaussianBlur').attr('stdDeviation', 2.2).attr('result', 'b');
+    const gm = glow.append('feMerge'); gm.append('feMergeNode').attr('in', 'b'); gm.append('feMergeNode').attr('in', 'SourceGraphic');
+    const grad = (id, c, a0, a1) => { const g = defs.append('linearGradient').attr('id', id).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1);
+      g.append('stop').attr('offset', 0).attr('stop-color', c).attr('stop-opacity', a0); g.append('stop').attr('offset', 1).attr('stop-color', c).attr('stop-opacity', a1); return `url(#${id})`; };
+    fade(svg.append('path').datum(rows).attr('clip-path', 'url(#cHeroUp)').attr('fill', grad('gHeroUp', '#ff4a36', .42, .04)).attr('d', gap), .5);   // 위로 갈수록 진하게
+    fade(svg.append('path').datum(rows).attr('clip-path', 'url(#cHeroDn)').attr('fill', grad('gHeroDn', '#4aa3d4', .04, .42)).attr('d', gap), .5);   // 아래로 갈수록 진하게
+    const SPC = '#6f7781';   // S&P 500 선 색 (KODEX 200 보다 어두운 회색)
+    const LS = window.VOLT ? { s: 1.6, o: 1.2, od: '5 4', k: 1.2, kd: '1 4', kc: '#8b949e', f: null } : { s: 0.6, o: 0.9, od: null, k: 0.6, kd: null, kc: '#a8a8a8', f: 'url(#fHeroGlow)' };   // 11-10 S.Lee: 선이 구분되게 (굵기 · 점선), 11-13 Sigma 2.4 → 1.6
+    if (sp.length > 1) svg.append('path').datum(sp).attr('fill', 'none').attr('stroke', SPC).attr('stroke-width', 1.2).attr('stroke-dasharray', '7 4').attr('stroke-linecap', 'round').attr('d', d3.line().curve(cv).x(r => x(r.d)).y(r => y(r.sret)));   // 11-17 S&P 500: 회색 긴 점선
+    const DPC = '#a0a0a0', DPD = '6 3 1 3';   // 11-21 은행 예금 선: 0% 기준선과 겹쳐 안 보여서 밝은 회색 1점 쇄선
+    if (dp.length > 1) svg.append('path').datum(dp).attr('fill', 'none').attr('stroke', DPC).attr('stroke-width', 1.4).attr('stroke-dasharray', DPD).attr('d', d3.line().x(r => x(r.d)).y(r => y(r.dret)));
+    const kp = svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', LS.kc).attr('stroke-width', LS.k).attr('stroke-dasharray', LS.kd).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round').attr('filter', LS.f).attr('d', kLine);   // 11-05 1.75 → 0.6 (얇게)
+    const p = svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', col).attr('stroke-width', LS.s).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('filter', LS.f).attr('d', d3.line().curve(cv).x(r => x(r.d)).y(r => y(r.ret)));   // 11-05 2.5 → 0.6
+    if (fx) { if (!LS.kd) animate(kp); animate(p); }   // 점선은 그리기 효과가 점선을 덮어서 안 씀
+    const one = rows.length < 2, dots = one ? [] : rows;   // C: 거래일마다 작은 점. 11-21 S.Lee: 마지막 날 굵은 끝점 없앰 → 마지막 날도 작은 점 (하루치일 때만 끝점)
+    fade(svg.append('g').selectAll('circle').data(dots).join('circle').attr('cx', r => x(r.d)).attr('cy', r => y(r.kret)).attr('r', 2).attr('fill', '#141414').attr('stroke', '#a8a8a8').attr('stroke-width', 1), .9);
+    fade(svg.append('g').selectAll('circle').data(dots).join('circle').attr('cx', r => x(r.d)).attr('cy', r => y(r.ret)).attr('r', r => CAL_NOTE[r.date] ? 3 : 2.2).attr('fill', r => CAL_NOTE[r.date] ? C.up : '#141414').attr('stroke', r => CAL_NOTE[r.date] ? C.up : col).attr('stroke-width', 1.2), .9);   // 11-25 S.Lee: 시스템 오류 날은 빨간 점
+    const L = rows[rows.length - 1], ex = x(L.d), yR = y(L.ret), yK = y(L.kret);
+    if (Math.abs(yR - yK) >= 3) {   // 끝점 격차 막대 (11-05 초과수익 배지는 왼쪽 'KOSPI 대비' 숫자로 옮김)
+      const al = L.ret - L.kret, ac = al >= 0 ? colHi : '#4aa3d4', bg = svg.append('g');
+      // 11-12 S.Lee: 오른쪽 끝 Sigma ↔ 비교선 사이 세로 점선 없앰
+      fade(bg, 1.1);
+    }
+    if (one) {   // 하루치일 땐 선 대신 끝점만 보임
+      fade(svg.append('circle').attr('cx', ex).attr('cy', yK).attr('r', 3.5).attr('fill', '#a8a8a8'), 1);
+      fade(svg.append('circle').attr('cx', ex).attr('cy', yR).attr('r', 4.5).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 1.5), 1);
+    }
+    if (!narrow) {
+      const labs = [{ n: 'Sigma Engine', v: L.ret, c: colHi, y: y(L.ret) }, { n: BMN(), v: L.kret, c: '#9a9a9a', y: y(L.kret) }];
+      if (sp.length) labs.push({ n: 'S&P 500', v: sp[sp.length - 1].sret, c: '#8c8c8c', y: y(sp[sp.length - 1].sret) });
+      if (dp.length) labs.push({ n: DPN, v: dp[dp.length - 1].dret, c: '#8c8c8c', y: y(dp[dp.length - 1].dret) });
+      labs.sort((a, b) => a.y - b.y).forEach((l, i, a) => { if (i && l.y - a[i - 1].y < 18) l.y = a[i - 1].y + 18; });   // 이름표가 겹치면 아래로 밀어 냄
+      labs.forEach(l => { const t = svg.append('text').attr('x', x(L.d) + 12).attr('y', l.y).attr('dy', '.32em').attr('font-size', 12).attr('fill', l.c); t.append('tspan').attr('font-weight', 600).text(l.n); t.append('tspan').attr('dx', 6).text(pct(l.v)); });
+    } else {   // 휴대폰: 오른쪽 이름표 대신 그래프 아래 한 줄 범례 (11-10 S.Lee: 위 → 아래, 가운데)
+      // 11-09 한 줄 범례: Sigma Engine · KOSPI. 폭이 모자라면 짧은 이름 → 글씨 11px 순으로 줄임
+      const items = [{ n: 'Sigma Engine', s: 'Sigma', v: L.ret, lc: col, c: colHi, w: LS.s }];
+      items.push({ n: BMN(), s: BMN(), v: L.kret, lc: LS.kc, c: '#9a9a9a', d: LS.kd, w: LS.k });
+      if (sp.length) items.push({ n: 'S&P 500', s: 'S&P', v: sp[sp.length - 1].sret, lc: SPC, c: '#8c8c8c', d: '7 4', w: 1.2 });
+      if (dp.length) items.push({ n: DPN, s: '예금', v: dp[dp.length - 1].dret, lc: DPC, c: '#8c8c8c', d: DPD, w: 1.4 });
+      const avail = W - 8;
+      const draw = (short, fs, gapX) => {
+        const g = svg.append('g');
+        let xx = 0;
+        items.forEach((it, k) => {
+          if (k) xx += gapX;
+          g.append('line').attr('x1', xx).attr('x2', xx + 14).attr('y1', 0).attr('y2', 0).attr('stroke', it.lc).attr('stroke-width', Math.max(1.5, it.w || 0)).attr('stroke-dasharray', it.d ? (it.d === '1 4' ? '1 3' : it.d === '7 4' ? '5 3' : it.d === DPD ? '5 2 1 2' : '4 3') : null).attr('stroke-linecap', 'round');
+          const t = g.append('text').attr('x', xx + 19).attr('dy', '.32em').attr('font-size', fs).attr('fill', it.c);
+          t.append('tspan').attr('font-weight', 600).text(short ? it.s : it.n);   // 11-10 값은 위 요약에 있으니 이름만
+          xx += 19 + t.node().getComputedTextLength();
+        });
+        g.attr('transform', `translate(${Math.max(4, (W - xx) / 2)},${H - 10})`);
+        return { g, w: xx };
+      };
+      for (const [short, fs, gapX] of [[false, 12, 14], [true, 12, 14], [true, 11, 10]]) {
+        const r = draw(short, fs, gapX);
+        if (r.w <= avail || fs === 11) break;
+        r.g.remove();
+      }
+    }
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', '#444').attr('opacity', 0);
+    const dot = svg.append('circle').attr('r', 4).attr('fill', '#141414').attr('stroke', colHi).attr('stroke-width', 2).attr('opacity', 0);
+    const bis = (rs, i) => d3.minIndex(rs, r => Math.abs(idx(r) - i));   // 마우스 위치와 가장 가까운 거래일
+    const off = () => { rule.attr('opacity', 0); dot.attr('opacity', 0); };
+    const pick = r => { rule.attr('x1', x(r.d)).attr('x2', x(r.d)).attr('opacity', 1); dot.attr('cx', x(r.d)).attr('cy', y(r.ret)).attr('opacity', 1); return `<div class="t">${md(r.d)}${r.regime ? ' · ' + esc(r.regime) + ' 국면' : ''}</div>${row('Sigma Engine', pct(r.ret), r.ret >= 0 ? 'up' : 'down')}${row(BMN(), pct(r.kret))}${row('총자산', won(r.total))}`; };
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove pointerdown', ev => showTip(ev, pick(rows[bis(rows, xi.invert(d3.pointer(ev)[0]))])))
+      .on('pointerleave', () => { hideTip(); off(); })
+      .call(tipAxis, rows, pick, off, dot.node(), '누적 수익률, 좌우 화살표로 날짜 이동');
+  }
+
+  function sparkLine(el, vals, color) {
+    vals = vals.filter(v => v != null); if (!vals.length) { el.innerHTML = ''; return; }
+    const { svg, W, H } = svgIn(el, 56);
+    const x = d3.scaleLinear([0, vals.length - 1], [2, W - 4]), y = d3.scaleLinear(d3.extent(vals), [H - 4, 4]);
+    svg.append('path').datum(vals).attr('fill', gradient(svg, 'g' + el.id, color, .25)).attr('d', d3.area().x((v, i) => x(i)).y0(H).y1(y));
+    svg.append('path').datum(vals).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 1.75).attr('d', d3.line().x((v, i) => x(i)).y(y));
+    svg.append('circle').attr('cx', x(vals.length - 1)).attr('cy', y(vals[vals.length - 1])).attr('r', 3).attr('fill', color);
+  }
+  function winDots(el) {
+    // 11-10 S.Lee: 이겼다(초록 채움) · 졌다(회색 채움) 두 가지만. 청산된 매수만 점 1개씩, 보유 중은 안 그림, 아래 범례 글자 없음
+    const pts = D.trades.filter(t => t.side === '매수' && t.status === '청산' && t.outcome != null).sort((a, b) => a.d - b.d);
+    const r = 7, gap = 8, W0 = el.clientWidth || 200, per = Math.max(1, Math.floor((W0 + gap) / (r * 2 + gap)));
+    const rows = Math.max(1, Math.ceil(pts.length / per)), { svg } = svgIn(el, 8 + rows * (r * 2 + 6));
+    pts.forEach((p, i) => {
+      const win = p.outcome > 0, cx = r + (i % per) * (r * 2 + gap), cy = 14 + Math.floor(i / per) * (r * 2 + 6), col = win ? C.up : C.down;
+      svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', r).attr('fill', col)
+        .call(tipMark, () => `<div class="t">${md(p.d)} · ${esc(p.name)}</div>${row(win ? '이김' : '짐', pct(p.outcome), win ? 'up' : 'down')}`);
+    });
+  }
+  function sparkBars(el, vals) {
+    const { svg, W, H } = svgIn(el, 56), days = ['월', '화', '수', '목', '금'];
+    const x = d3.scaleBand(d3.range(5), [0, W]).padding(.35), mx = d3.max(vals, Math.abs) || 1;
+    const y = d3.scaleLinear([-mx, mx], [H - 14, 2]);
+    svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#333');
+    svg.selectAll('rect').data(vals).join('rect').attr('x', (v, i) => x(i)).attr('width', x.bandwidth()).attr('rx', 2)
+      .attr('y', v => y(Math.max(0, v))).attr('height', v => Math.max(1, Math.abs(y(v) - y(0)))).attr('fill', v => v >= 0 ? GR.red : GR.blue);
+    svg.selectAll('text').data(vals).join('text').attr('x', (v, i) => x(i) + x.bandwidth() / 2).attr('y', H - 2).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', C.muted).text((v, i) => days[i] || '');
+  }
+  function drawdown(el) {
+    const { svg, W, H } = svgIn(el, 56), vals = D.eq.map(r => r.dd);
+    const x = d3.scaleLinear([0, vals.length - 1], [0, W]), y = d3.scaleLinear([Math.min(-0.005, d3.min(vals)), 0], [H - 2, 2]);
+    svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#333');
+    svg.append('path').datum(vals).attr('fill', C.blue).attr('fill-opacity', .28).attr('d', d3.area().x((v, i) => x(i)).y0(y(0)).y1(y));
+    svg.append('path').datum(vals).attr('fill', 'none').attr('stroke', C.blue).attr('stroke-width', 1.5).attr('d', d3.line().x((v, i) => x(i)).y(y));
+  }
+
+  // ---------- 에이전트 상태: docs/data/status.json (에이전트가 실행할 때마다 덮어씀) ----------
+  // 시장 모니터링 = PC 의 잔고 루프 (장중 5분마다 스냅샷). 장중에 12분 넘게 새 스냅샷이 없으면 PC·루프가 멈춘 것
+  // 에이전트 = 정기 판단. 마지막 실행이 실패했거나 예정 시각을 30분 넘기면 Off
+  // ---------- Live Decision 접기 (11-05): 위 5종목만 보이고, 버튼으로 전체 펼치기. 펼침 상태는 이 브라우저에 기억 ----------
+  const FOLD_N = 5;
+  let decOpen = false;
+  try { decOpen = localStorage.getItem('decOpen') === '1'; } catch (e) { /* 저장소 막힌 브라우저는 늘 접힌 채로 시작 */ }
+  function foldDec() {   // 위 5종목만 보이고 나머지는 접음
+    const list = $('dec-list'), btn = $('dec-more'), panes = list.querySelectorAll('.dec-pane');
+    const groups = panes.length ? [...panes].map(p => [...p.children].filter(e => e.classList.contains('dec-row'))) : [[...list.children].filter(e => e.classList.contains('dec-row'))];
+    let extra = 0, n = 0;
+    groups.forEach(rows => { rows.forEach((r, i) => { r.hidden = !decOpen && i >= FOLD_N; }); extra = Math.max(extra, rows.length - FOLD_N); n = Math.max(n, rows.length); });
+    btn.hidden = extra <= 0;
+    btn.setAttribute('aria-expanded', decOpen);
+    btn.textContent = decOpen ? '접기' : panes.length ? '전체 보기' : `전체 ${n}종목 보기`;
+  }
+  $('dec-more').addEventListener('click', () => {
+    decOpen = !decOpen;
+    try { localStorage.setItem('decOpen', decOpen ? '1' : '0'); } catch (e) { /* 무시 */ }
+    foldDec();
+    if (!decOpen) $('dec-title').scrollIntoView({ block: 'nearest' });
+  });
+  new MutationObserver(foldDec).observe($('dec-list'), { childList: true });   // 목록을 다시 그릴 때마다 접힘 상태 적용
+
+  function agentStatus() {
+    const st = STATUS, el = $('st-line');
+    const pill = ([state, cls, tip], name) => `<span class="who" title="${esc(state + ' · ' + tip)}" aria-label="${name} ${state}"><i class="dot ${cls}"></i>${name}</span>`;   // 11-05 글자 On/Off 빼고 점 색으로만 (초록 동작 · 빨강 깜빡임 멈춤 · 회색 장 마감);
+    const age = LIVE_AT ? (Date.now() - Date.parse(LIVE_AT)) / 60e3 : Infinity;
+    const watch = !opsOpen() ? ['Off', '', '장 마감 · 평일 08:30~15:35 동작']
+      : age <= 12 ? ['On', 'ok run', `마지막 잔고 조회 ${Math.max(0, Math.round(age))}분 전`]
+      : ['Off', 'bad', LIVE_AT ? `잔고 조회가 ${Math.round(age)}분째 없음` : '잔고 조회 기록 없음'];
+    // 11-11 S.Lee: 서버 = 데스크톱이 원격으로 연결돼 있는지. 1분마다 올리는 잔고 스냅샷이 3분 넘게 끊기면 연결이 끊긴 것 (키움 · 인터넷 · PC)
+    // 11-11 S.Lee: 연결돼 있으면 초록 깜빡임, 끊기면 빨강 (장 밖에도). heartbeat 표가 있으면 그 신호, 없으면 장중 잔고 스냅샷으로
+    const ago = a => a < 1 ? Math.max(0, Math.round(a * 60)) + '초' : Math.round(a) + '분';
+    const hbAge = HB_AT ? (Date.now() - Date.parse(HB_AT)) / 60e3 : Infinity;
+    const srv = HB_OK ? (hbAge <= 3 ? ['On', 'ok run', `데스크톱 연결됨 · 마지막 신호 ${ago(hbAge)} 전`]
+        : !syncOpen() ? ['Off', '', '장 밖이라 데스크톱 동기화 쉼 · 평일 08:00~18:00']   // 11-14 S.Lee: 장 밖 · 주말엔 sync 가 쉼
+        : ['Off', 'bad', HB_AT ? `데스크톱 신호가 ${hbAge < 120 ? Math.round(hbAge) + '분' : Math.round(hbAge / 60) + '시간'}째 없음 · PC 전원, 절전, 인터넷 확인` : '데스크톱 신호 기록 없음'])
+      : !opsOpen() ? ['Off', '', '장 마감 · 평일 08:30~15:35 연결 확인']
+      : age <= 3 ? ['On', 'ok run', `데스크톱 연결됨 · 마지막 수신 ${ago(age)} 전`]
+      : ['Off', 'bad', LIVE_AT ? `데스크톱 신호가 ${Math.round(age)}분째 없음 · PC 전원, 인터넷, 키움 연결 확인` : '데스크톱 신호 기록 없음'];
+    const judge = (st, off, first, decAt) => {   // 11-12 decAt = 가장 최근 판단 기록 시각   // 정기 판단 상태. off = 회차 시각이 몇 분 늦은지
+      let a;
+      if (!st || !st.last_run) a = ['On', 'ok', first];   // 아직 실행 전이어도 스케줄은 켜져 있음
+      else {
+        const late = st.next_run && Date.now() - Date.parse(st.next_run.replace(' ', 'T') + ':00+09:00') > 30 * 60e3;
+        const tuneFail = st.last_ok === false && /기준값 조정/.test(st.note || '');   // 11-11 장 마감 뒤 기준값 조정 실패는 판단 실패가 아님 (다음 판단은 그대로 돎)
+        // 11-12 판단 · 주문은 기록됐는데 실행이 끝에서 오류로 끝난 회차 (예: 09:30 회차 4건 체결 뒤 종료 오류) → 실패로 보지 않음, 툴팁에만
+        const doneAnyway = st.last_ok === false && decAt && String(decAt).slice(0, 16) >= String(st.last_run).slice(0, 16);
+        a = doneAnyway ? ['On', 'ok', `${st.last_run} 판단 · 주문 기록됨 · 실행 종료 때 오류`]
+          : tuneFail ? ['On', 'ok', '마지막 판단 정상 · 기준값 조정 기록 없음']
+          : st.last_ok === false ? ['Off', 'bad', '마지막 판단 실패' + (st.note ? ' · ' + st.note : '')]
+          : late ? ['Off', 'bad', '예정된 판단이 30분 넘게 지연']
+          : st.sync && st.sync.ok === false ? ['On', 'bad', '코드 동기화 멈춤 · ' + (st.sync.error || '')]   // 판단은 돌지만 새 수정이 반영 안 됨
+          : ['On', 'ok', '마지막 판단 ' + st.last_run];
+      }
+      // 장 밖에선 판단이 돌지 않으므로 Off (실패·동기화 문제는 그대로 보여줌)
+      // 11-09: 장 마감 뒤엔 지연은 문제로 안 봄 (실패·동기화 문제만 빨강)
+      const stuck = a[1] === 'bad' && !/지연/.test(a[2]);
+      // 11-10 S.Lee: 장 밖엔 무조건 회색. 마지막 실패는 툴팁에만
+      if (!opsOpen()) return ['Off', '', stuck ? '장 마감 · ' + a[2] : '장 마감 · 다음 판단 평일 09:30'];
+      // 판단 실행 중 (시간으로 추정): 판단 회차(15분마다) 시작 뒤 15분 안이고 그 회차 결과가 아직 안 올라왔으면.
+      // 실행은 보통 3~4분, 끝나면 status.json 의 last_run 이 그 회차 시각으로 바뀜
+      const k = new Date(Date.now() + 9 * 3600e3 - off * 60e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
+      const IV = 30, slot = Math.floor(m / IV) * IV, hm = String(Math.floor(slot / 60)).padStart(2, '0') + ':' + String(slot % 60).padStart(2, '0');
+      const today = k.toISOString().slice(0, 10), done = st && st.last_run && st.last_run >= today + ' ' + hm;
+      if (window.TRADE_TIMES.includes(hm) && m - slot < 20 && !done) a = ['On', 'ok run', `${hm} 매매 회차 실행 중 (보통 8~14분)`];   // 11-11 실행이 8~14분 걸려 6분 뒤 '실패'로 보이던 것 고침   // 글자 없이 점만 깜빡임
+      return a;
+    };
+    const agent = judge(st, 0, '첫 판단 대기 · 평일 09:30부터 15분마다', DECISION && DECISION.time);
+    // 11-10 S.Lee: 글자 없이 엔진 이름 옆 점 하나 (Sigma = 잔고 조회 · 판단 중 나쁜 쪽). 상세는 마우스 오버·탭
+    const rank = a => a[1].includes('bad') ? 3 : a[1].includes('run') ? 2 : a[1] ? 1 : 0;
+    const one = (list) => { const w = list.reduce((p, q) => rank(q[0]) > rank(p[0]) ? q : p);
+      return `<span class="who solo" tabindex="0" title="${esc(list.map(([a, n]) => n + ' · ' + a[2]).join('\n'))}" aria-label="${esc(list.map(([a, n]) => n + ' ' + a[0]).join(', '))}"><i class="dot ${w[0][1]}"></i></span>`; };
+    el.innerHTML = one([[srv, '서버'], [watch, '모니터링'], [agent, '에이전트']]);
+    // 11-10 S.Lee: 머리글 목표 문구 자리에 세 개 나란히
+    $('st-top').innerHTML = `<span>${pill(srv, '서버')}</span><span>${pill(watch, '모니터링')}</span><span>${pill(agent, '에이전트')}</span>`;
+  }
+
+  // ---------- 실시간 판단: docs/data/decision.json (가장 최근 정기 판단 1회분) ----------
+  // 오늘 판단이 아직 없으면(최신 시장 자료가 판단보다 새것이면) 08:30 시장 자료(briefing.json)를 보여줌
+  const eok = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + won(Math.round(Math.abs(v) / 1e8)) + '억';
+  function briefingCard() {
+    const b = BRIEF, head = $('dec-head'), list = $('dec-list');
+    $('dec-trade').hidden = true; $('dec-colhead').hidden = true;
+    $('dec-title').textContent = 'Watch List';
+    $('dec-asof').textContent = b.created ? md(toD(b.created)) + ' ' + b.created.slice(11, 16) : '';   // 수집 시각만
+    if (!b.created) { head.innerHTML = ''; return none(list, '시장 자료를 기다리는 중이에요. (평일 08:30 수집)'); }
+    list.classList.remove('empty');
+    head.innerHTML = `<span class="why">${md(toD(b.asof))} 종가 · ${b.source === 'krx' ? '전 종목' : '대형주'} 중 ${b.universe || '—'}종목 분석 → 후보 ${(b.candidates || []).length}개</span>`;
+    const cs = b.candidates || [];
+    if (!cs.length) return none(list, '오늘은 조건을 통과한 후보가 없어요.');
+    cs.sort((a, b) => (+b.score || 0) - (+a.score || 0));   // 후보 점수 높은 순 (점수 없는 ETF 는 아래로)
+    list.innerHTML = cs.map((c, i) => {
+      const n = (c.news || [])[0], s = +c.score || 0;
+      return `<div class="dec-row" data-i="${i}"><span class="nm">${esc(c.name)}${exTag(c.exchange || EXCH[c.code])}${volTag(c.vol20)}</span>`
+        + `<span class="act ${c.ret5 > 0 ? 'buy' : c.ret5 < 0 ? 'sell' : ''}">${pct(c.ret5, 1)}</span>`
+        + `<span class="cf"><i><b class="${s >= .6 ? 'hi' : ''}" style="width:${Math.round(s * 100)}%"></b></i>${s.toFixed(2)}</span>`
+        + `<span class="why">${n ? (n.risk ? '<em>악재</em> ' : '') + esc(n.title) : '최근 뉴스 없음'}</span></div>`;
+    }).join('');
+    list.querySelectorAll('.dec-row').forEach(el => {
+      const c = cs[+el.dataset.i];
+      const html = `<div class="t">${esc(c.name)} · 후보 점수 ${(+c.score).toFixed(2)}</div>`
+        + row('종가', won(c.close) + '원') + row('5일 · 20일', pct(c.ret5, 1) + ' · ' + pct(c.ret20, 1))
+        + row('RSI · 변동성', Math.round(c.rsi14) + ' · ' + Math.round(c.vol20 * 100) + '%')
+        + row('외국인 · 기관 5일', eok(c.foreign_net) + ' · ' + eok(c.inst_net))
+        + (c.news || []).map(n => `<p class="tp">${n.risk ? '<span class="up">악재</span> ' : ''}${esc(n.date)} ${esc(n.title)}</p>`).join('');
+      tipTarget(el, html, c.code);
+    });
+  }
+  // 장중 수급 재선별 표시: 성공이면 '장중 수급 반영', 아니면 '이전 후보' (briefing.json 의 intraday)
+  function liveTag() {
+    const it = BRIEF.intraday;
+    if (!it || !it.time || !BRIEF.created || BRIEF.created.slice(0, 10) !== (DECISION.time || '').slice(0, 10)) return '';   // 같은 날 판단에만
+    return it.kept_prep ? `장중 수급 <b style="color:var(--muted)">${it.error ? '실패' : '통과 0'}</b>` : `장중 수급 <b>${it.passed}종목</b>`;
+  }
+  function decisionCard() {
+    const dc = DECISION, head = $('dec-head'), list = $('dec-list');
+    if ((!dc.time || (BRIEF.created && BRIEF.created > dc.time))) return briefingCard();
+    $('dec-title').textContent = '실시간 판단';
+    $('dec-asof').textContent = md(toD(dc.time)) + ' ' + dc.time.slice(11, 16);   // 이 판단을 한 시각 (11-05 다음 매매 시각 대신)
+    const lt = dc.last_trade, tr = $('dec-trade');   // 오늘 마지막 매매 회차 결과: 샀다 / 팔았다 / 막혔다 / 관망
+    tr.hidden = true;   // 11-09 S.Lee: 마지막 매매 회차 요약 띠 없앰 (아래 목록과 겹침)
+    if (false && lt) {
+      const q = x => esc(x.name) + (x.qty ? ` ${won(x.qty)}주` : '');
+      const parts = [];
+      if (lt.bought.length) parts.push(`<span class="buy">${lt.bought.map(q).join(', ')} 매수</span>`);
+      if (lt.sold.length) parts.push(`<span class="sell">${lt.sold.map(q).join(', ')} 매도</span>`);
+      if (!lt.bought.length && !lt.sold.length) parts.push('사고판 종목 없음');
+      if (lt.blocked.length) parts.push(`<span class="blk">${lt.blocked.map(x => esc(x.name) + '(' + esc(x.rule) + ')').join(', ')} 차단</span>`);
+      parts.push(`관망 ${lt.watch}`, `보유 ${lt.hold}`);
+      tr.innerHTML = `<span class="t">${esc(lt.time)} 매매</span>` + parts.map(p => `<span>${p}</span>`).join('');
+    }
+    list.classList.remove('empty');
+    head.innerHTML = `<span class="rg">국면 <b style="color:${regC(dc.regime)}">${esc(dc.regime)}</b></span>`
+      + `<span>주식 비중 상한 <b>${Math.round(+dc.cap * 100)}%</b></span>`
+      + (liveTag() ? `<span class="it">${liveTag()}</span>` : '');
+    if (dc.reason) {   // 국면 근거 문장은 화면에서 빼고 툴팁으로
+      const rg = head.querySelector('.rg'), html = `<div class="t">${esc(dc.regime)} 국면 근거</div><p class="tp">${esc(dc.reason)}</p>`;
+      tipTarget(rg, html);
+    }
+    const itEl = head.querySelector('.it'), it = BRIEF.intraday;
+    const itHtml = () => `<div class="t">장중 수급 재선별 · ${esc(it.time)}</div>`   // 장중 수급 재선별 결과: 마우스 오버·터치로 상세
+      + (it.error ? `<p class="tp">순위 API 실패, 이전 후보로 판단</p><p class="tp">${esc(it.error)}</p>`
+        : it.kept_prep ? `<p class="tp">순위 상위 ${it.pool || 0}종목 중 조건 통과 0개, 이전 후보로 판단</p>`
+        : row('순위 상위 풀', (it.pool || 0) + '종목') + row('조건 통과', (it.passed || 0) + '종목'));
+    if (itEl) tipTarget(itEl, itHtml());
+    const items = dc.items || [];
+    if (!items.length) { $('dec-colhead').hidden = true; return none(list, '이번 판단에서 검토한 종목이 없어요.'); }
+    $('dec-colhead').hidden = true;
+    const slot = t => { const m = +t.slice(11, 13) * 60 + +t.slice(14, 16), q = Math.floor(m / 15) * 15; return String(Math.floor(q / 60)).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0'); };
+    const cls = d => d.action.startsWith('매수') ? 'buy' : d.action.startsWith('매도') ? 'sell' : '';
+    const rowHtml = (d, i) => {
+      const c = +d.confidence || 0, act = d.qty ? `${d.action} ${won(d.qty)}주` : d.action;
+      const vol = d.vol20 ?? ((BRIEF.candidates || []).find(x => x.code === d.code) || {}).vol20;   // 예전 decision.json 엔 vol20 이 없어 후보 자료로 보충
+      const exch = d.exchange ?? ((BRIEF.candidates || []).find(x => x.code === d.code) || {}).exchange ?? EXCH[d.code];
+      return `<div class="dec-row${cls(d) ? '' : ' quiet'}" data-i="${i}"><span class="nm">${esc(d.name)}${exTag(exch)}${volTag(vol)}</span><span class="act ${cls(d)}">${esc(act)}</span>`
+        + `<span class="cf"><i><b class="${c >= .6 ? 'hi' : ''}" style="width:${Math.round(c * 100)}%"></b></i>${c.toFixed(2)}</span>`
+        + `<span class="why">${d.blocked ? '<em>차단</em> · ' : ''}${esc(d.decision || '')}</span></div>`;
+    };
+    $('dec-asof').textContent = md(toD(dc.time)) + ' ' + slot(dc.time) + ' 회차';
+    list.innerHTML = items.map(rowHtml).join('');
+    list.querySelectorAll('.dec-row').forEach(el => {
+      const d = items[+el.dataset.i], lc = (BRIEF.candidates || []).find(c => c.code === d.code && c.activity !== undefined);
+      const html = `<div class="t">${esc(d.name)} ${esc(d.action)}, 확신도 ${(+d.confidence).toFixed(2)}</div>`
+        + (lc ? row('오늘 외국인 · 기관', eok(lc.foreign_today) + ' · ' + eok(lc.inst_today))
+          + (lc.activity != null ? row('거래 활발도', '평소의 ' + lc.activity.toFixed(1) + '배') : '') : '')
+        + (d.bull ? `<p class="tp"><span class="up">매수 측</span> ${esc(d.bull)}</p>` : '') + (d.bear ? `<p class="tp"><span class="down">매도 측</span> ${esc(d.bear)}</p>` : '')
+        + `<p class="tp dc"><b>결정</b> ${esc(d.decision || '')}</p>` + (d.blocked ? `<p class="tp"><span class="up">Hook 차단</span> ${esc(d.blocked)}</p>` : '');
+      tipTarget(el, html, d.code);
+    });
+    foldDec();
+  }
+
+
+  // ---------- 수익률 캘린더: 대회 20거래일을 주(행) × 요일(열)로 ----------
+  // 11-12 S.Lee: 캘린더에 남기는 운영 사고 (날짜 → [짧은 표시, 툴팁 설명])
+  const CAL_NOTE = { '2026-11-11': ['시스템 오류', '10:07 데스크톱 메모리 부족. 09:51 뒤로 판단 · 주문 없음, 14:30쯤부터 PC 꺼짐. 중간 회고 · 기준값 조정은 밤에 실행'],
+    '2026-11-12': ['시스템 오류', '09:30 판단 실행 실패. 10:01 PC 메모리 부족으로 잔고 수집 · 손절 감시까지 멈춤'],
+    '2026-11-23': ['시스템 오류', 'Claude 구독 결제 오류로 09:30~12:19 판단 · 손절 실행 실패, 12:20 복구. 13:45부터 사용 한도로 장 마감까지 판단 없음'],
+    '2026-11-24': ['시스템 오류', 'Claude 사용 한도로 13:00 · 13:30 · 14:00 판단 없음, 14:30 복구'] };
+  function calendar() {
+    const el = $('ch-cal'); el.innerHTML = '';
+    const byDate = new Map(PRE ? [] : D.eq.map((r, i) => [r.date, { day: i ? r.day : r.total / INIT - 1, kday: r.kday }]));
+    const vals = [...byDate.values()].map(v => Math.abs(v.day)), mx = d3.max(vals) || .01;
+    const today = kstDate(new Date().toISOString());
+    const add = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; el.appendChild(e); return e; };
+    add('wd'); ['월', '화', '수', '목', '금'].forEach(d => add('wd', d));
+    for (let w = 0, n = Math.ceil((toD(END) - toD(T0)) / 6048e5); w < n; w++) {
+      add('wk', (w + 1) + '주');
+      for (let k = 0; k < 5; k++) {
+        const dt = d3.utcDay.offset(toD(T0), w * 7 + k), key = dt.toISOString().slice(0, 10), v = byDate.get(key);
+        const c = add('cell' + (key === today ? ' today' : '') + (v ? ' has' : ''));
+        const top = document.createElement('div'); top.className = 'top'; c.appendChild(top);
+        const dl = document.createElement('span'); dl.textContent = md(dt); top.appendChild(dl);
+        const note = CAL_NOTE[key];
+        if (note) { c.classList.add('incident'); const nb = document.createElement('span'); nb.className = 'note'; nb.innerHTML = '<i class="dot bad"></i>' + esc(note[0]); c.appendChild(nb); }
+        if (!v) { if (note) tipTarget(c, `<div class="t">${md(dt)} ${esc(note[0])}</div><div>${esc(note[1])}</div>`); continue; }
+        // 반투명 유리: 수익률이 클수록 진하게 (빨강 = 수익, 파랑 = 손실), 숫자도 같은 색
+        const a = .08 + .22 * Math.min(1, Math.abs(v.day) / mx), rgb = v.day >= 0 ? (window.VOLT ? '255,90,101' : '255,90,74') : (window.VOLT ? '78,148,255' : '74,163,212');
+        // 11-12 S.Lee: 투명 그라데이션 대신 바탕(#161616)에 섞은 단색 (평면)
+        const mix = (k) => 'rgb(' + rgb.split(',').map((v, j) => Math.round([22, 22, 22][j] + (+v - 22) * k)).join(',') + ')';
+        c.style.background = mix(a * .9); c.style.borderColor = mix(Math.min(1, .35 + a));
+        const vl = document.createElement('span'); vl.className = 'v ' + (v.day >= 0 ? 'up' : 'down'); vl.textContent = pct(v.day); c.appendChild(vl);
+        tipTarget(c, `<div class="t">${md(dt)}${note ? ' ' + esc(note[0]) : ''}</div>${row('Sigma Engine', pct(v.day), v.day >= 0 ? 'up' : 'down')}${row(BMN(), pct(v.kday))}${row('초과', pct(v.day - v.kday), v.day - v.kday >= 0 ? 'up' : 'down')}${note ? `<div class="muted" style="margin-top:6px;max-width:240px">${esc(note[1])}</div>` : ''}`);
+      }
+    }
+  }
+
+
+
+  function donut() {
+    const parts = D.hold.map(h => ({ name: h.name, v: h.value, pnl: h.pnl })).sort((a, b) => b.v - a.v).concat([{ name: '현금', v: D.cash }]);
+    const cost = h => h.avg_price * h.qty, sc = d3.sum(D.hold, cost), tv = sc ? d3.sum(D.hold, h => cost(h) * h.pnl) / sc : null;   // 매입금액 가중 합계 손익
+    drawDonut($('ch-donut'), parts, D.cap || REG_CAP[D.last && D.last.regime] || null, ['#da291c', '#ff7a6e', '#bdbdbd', '#7a7a7a', '#4a4a4a', '#3a3a3a'], C.red, { v: tv });
+  }
+  // 포트폴리오 도넛. parts = [{name, v, pnl?}] (마지막이 현금), cap = 국면 상한(없으면 호 없음)
+  const PF_OPEN = {}, PC_OPEN = !matchMedia('(max-width: 640px)').matches;   // 11-10 S.Lee: PC 는 접는 칸 없이 다 펼침
+  const REG_CAP = { '상승': .9, '횡보': .7, '하락': .6 };   // agent/config/params.json regime_cap 과 같게
+  function drawDonut(el, parts, cap, shades, capColor, center) {   // 11-10 S.Lee: 가운데 = 주식 비중 / 국면 상한, 종목은 도넛 아래 표 (종목명 · 비중 · 수익률 · 합산 수익률)
+    const ring = el.clientWidth < 520 ? 210 : 240;
+    const split = el.clientWidth >= 760;   // 11-12 S.Lee: PC 는 도넛 왼쪽 · 표 오른쪽
+    let { svg, W, H } = svgIn(el, ring);
+    el.classList.toggle('pf-split', split);
+    if (split) { W = H + 80; svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W); }
+    const tot = d3.sum(parts, p => p.v), stock = d3.sum(parts.filter(p => p.name !== '현금'), p => p.v);
+    const color = (p, i) => p.name === '현금' ? '#262626' :   // 11-12 투명도 없앰 (예전 rgba(255,255,255,.08))
+      shades[i] || ['#5e5e5e', '#525252', '#464646'][i % 3];   // 7번째부터는 회색
+    const R = Math.min(W, H) / 2 - (window.VOLT ? 24 : 14), cx = W / 2, cy = H / 2;   // VoltAgent: 바깥 궤도 자리
+    const g = svg.append('g').attr('transform', `translate(${cx},${cy})`);
+    const pie = d3.pie().sort(null).value(p => p.v).padAngle(.012);
+    g.selectAll('path.s').data(pie(parts)).join('path').attr('class', 's').attr('d', d3.arc().innerRadius(R * .66).outerRadius(R).cornerRadius(3)).attr('fill', (a, i) => color(a.data, i))
+      .call(tipMark, a => `<div class="t">${esc(a.data.name)}</div>${row('평가금액', won(Math.round(a.data.v)))}${row('비중', (a.data.v / tot * 100).toFixed(1) + '%')}${a.data.pnl != null ? row('손익 (수수료·세금 반영)', pct(a.data.pnl), a.data.pnl >= 0 ? 'up' : 'down') : ''}`);
+    g.append('text').attr('text-anchor', 'middle').attr('dy', split || W >= 520 ? '-.1em' : '.35em').attr('font-size', 24).attr('font-weight', 500).attr('fill', C.ink).text((stock / tot * 100).toFixed(1) + '%');
+    if (cap) {   // 11-10 S.Lee: 국면 상한 호를 궤도·레이더 빛 위에 다시 그려 폰에서도 또렷하게 (예전엔 레이더 빛에 묻힘)
+      const capA = Math.min(1, cap) * 2 * Math.PI, cw = W < 520 && !split ? 3 : 2;
+      g.append('path').attr('d', d3.arc()({ innerRadius: R + 5, outerRadius: R + 5 + cw, startAngle: 0, endAngle: capA })).attr('fill', capColor);
+      g.append('line').attr('x1', (R + 2) * Math.sin(capA)).attr('y1', -(R + 2) * Math.cos(capA)).attr('x2', (R + 12) * Math.sin(capA)).attr('y2', -(R + 12) * Math.cos(capA)).attr('stroke', capColor).attr('stroke-width', cw);
+    }
+    if (split || W >= 520) g.append('text').attr('text-anchor', 'middle').attr('dy', '1.4em').attr('font-size', 11).attr('fill', C.muted).text(cap ? '주식 / 상한 ' + (cap * 100).toFixed(1) + '%' : '주식 비중');   // 11-10 S.Lee: 폰에선 넘쳐서 숫자만
+    const tone2 = v => v == null ? '' : v >= 0 ? 'up' : 'down';
+    const st = parts.filter(p => p.name !== '현금'), cashP = parts.find(p => p.name === '현금');
+    const sw = (p, i) => `<i class="sw" style="background:${color(p, i)}${p.name === '현금' ? ';border:1px solid #555' : ''}"></i>`;
+    const tv = center && center.v != null ? `<td class="sum ${tone2(center.v)}" rowspan="${st.length}">${pct(center.v)}</td>` : `<td rowspan="${st.length}"></td>`;
+    const ord = st.map((p, i) => [p, i]).sort((a, b) => b[0].v - a[0].v);   // 11-12 S.Lee: 비중 높은 순 (예전 수익률 순, 색은 도넛 조각 그대로)
+    const nmW = Math.max(...parts.map(p => [...p.name].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e7f ? .94 : .62), 0)));   // 11-10 S.Lee: 종목명 칸만 색 상자 왼쪽 끝을 맞춤 (가장 긴 이름 폭의 상자를 가운데 두고 그 안에서 왼쪽 정렬)
+    const nm = (p, i) => `<span class="nmi" style="min-width:calc(${nmW.toFixed(2)}em + 14px)">${sw(p, i)}${esc(p.name)}</span>`;
+    const rows = ord.map(([p, ci], i) => `<tr><td class="nm">${nm(p, ci)}</td><td>${(p.v / tot * 100).toFixed(1)}%</td><td class="${tone2(p.pnl)}">${p.pnl != null ? pct(p.pnl) : '—'}</td>${i ? '' : tv}</tr>`).join('');
+    const cashR = cashP ? `<tr class="cash"><td class="nm">${nm(cashP, parts.indexOf(cashP))}</td><td>${(cashP.v / tot * 100).toFixed(1)}%</td><td></td><td></td></tr>` : '';
+    const box = document.createElement('details'); box.className = 'pf-tbl-wrap tr-box'; box.open = true;   // 11-10 S.Lee: 폰 · PC 모두 접지 않고 늘 펼침
+    box.addEventListener('toggle', () => { if (!box.open) box.open = true; });    // 11-10 S.Lee: Table + 로 펼침 (기본 접힘, 다시 그려도 상태 유지)
+    box.innerHTML = `<summary class="hd"><h3 class="eyebrow">종목</h3></summary><table class="pf-tbl"><thead><tr><th>종목명</th><th>비중</th><th>수익률</th><th>합산 수익률</th></tr></thead><tbody>${rows}${cashR}</tbody></table>`;
+    el.appendChild(box);
+  }
+
+  function sigTrades() {   // 최근 체결 8건
+    const el = $('sig-trades'), tr = [...D.trades].sort((a, b) => a.time < b.time ? 1 : -1).slice(0, 8);
+    if (!tr.length) { el.innerHTML = '<div class="empty">아직 체결이 없어요.</div>'; return; }
+    const today = kstDate(new Date().toISOString());
+    el.innerHTML = `<div class="r h"><span>시각</span><span>구분</span><span>종목</span><span class="num">수량</span><span class="num">가격</span></div>` + tr.map((t, i) =>
+      `<div class="r" data-i="${i}"><span>${esc(t.time.slice(0, 10) === today ? t.time.slice(11, 16) : md(toD(t.time.slice(0, 10))))}</span><span class="${t.side === '매수' ? 'up' : 'down'}">${esc(t.side)}</span><span class="n">${esc(t.name)}</span><span class="num">${won(t.qty)}</span><span class="num">${won(t.price)}</span></div>`).join('');
+    el.querySelectorAll('.r[data-i]').forEach(r => { const t = tr[+r.dataset.i];
+      tipTarget(r, `<div class="t">${esc(t.name)} ${esc(t.side)} ${won(t.qty)}주</div>${row('가격', won(t.price) + '원')}${row('금액', won(Math.round(t.qty * t.price)) + '원')}${t.confidence ? row('확신도', (+t.confidence).toFixed(2)) : ''}${t.decision ? `<p class="tp">${esc(t.decision)}</p>` : ''}`); });
+  }
+
+  function pnl() {   // 최근 체결 · 포트폴리오 부제 (시작일 · 마지막 기록 시각)
+    sigTrades();
+    const sigT = LIVE_AT ? new Date(LIVE_AT).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }) : '';
+    $('sig-sub').textContent = md(toD(START)) + ' 시작 · ' + (sigT || (D.last.date ? md(toD(D.last.date)) : '')) + ' 기준';
+  }
+
+  function scatter() {
+    const pts = D.trades.filter(t => t.side === '매수' && t.outcome != null);
+    if (!pts.length) return none($('ch-scatter'), '매수 기록이 생기면 확신도와 수익률이 표시돼요.');
+    const el = $('ch-scatter'), { svg, W, H } = svgIn(el, 240);
+    const ym = Math.max(.02, d3.max(pts, p => Math.abs(p.outcome)) || 0);
+    const y = d3.scaleLinear([-ym, ym], [H - 28, 10]).nice(4), tf = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
+    const m = { l: d3.max(y.ticks(4), v => textW(svg, tf(v), 10)) + 8, r: 18 };
+    const ext = d3.extent(pts, p => p.confidence);
+    const x = d3.scaleLinear([Math.min(.6, ext[0] - .02), Math.max(.8, ext[1] + .02)], [m.l + 10, W - m.r]).nice();
+    const rr = d3.scaleSqrt([0, d3.max(pts, p => p.amount) || 1], [0, 16]);
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).attr('stroke', d => d === 0 ? 'rgba(255,255,255,.16)' : C.grid);
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 6).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', C.muted).text(tf);
+    svg.append('g').selectAll('text').data(x.ticks(4)).join('text').attr('x', x).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', C.muted).text(d => d.toFixed(2));
+    svg.append('g').selectAll('circle').data([...pts].sort((a, b) => b.amount - a.amount)).join('circle')
+      .attr('cx', p => x(p.confidence)).attr('cy', p => y(p.outcome)).attr('r', p => Math.max(4, rr(p.amount)))
+      .attr('fill', p => p.outcome >= 0 ? C.up : C.down).attr('fill-opacity', p => p.status === '보유 중' ? .3 : .85)
+      .attr('stroke', p => p.outcome >= 0 ? C.upHi : C.down).attr('stroke-width', 1.25)
+      .call(tipMark, p => `<div class="t">${md(p.d)} · ${esc(p.name)}</div>${row('확신도', p.confidence.toFixed(2))}${row(p.status === '청산' ? '실현 수익' : '평가 수익', pct(p.outcome), p.outcome >= 0 ? 'up' : 'down')}${row('매수 금액', won(p.amount))}`);
+  }
+
+  function tokens() {
+    if (!D.system.length) return none($('ch-tokens'), '에이전트가 실행되면 토큰 사용량이 표시돼요.');
+    const el = $('ch-tokens'), { svg, W, H } = svgIn(el, 160), rows = D.system;
+    const y = d3.scaleLinear([0, d3.max(rows, r => r.tokens) || 1], [H - 22, 12]).nice(3);
+    const m = { l: d3.max(y.ticks(3), v => textW(svg, won(v), 10)) + 8 };
+    const x = d3.scaleBand(rows.map(r => r.date), [m.l, W]).padding(.3);
+    const avg = d3.mean(rows, r => r.tokens);
+    svg.append('g').selectAll('line').data(y.ticks(3)).join('line').attr('x1', m.l).attr('x2', W).attr('y1', y).attr('y2', y).attr('stroke', C.grid);
+    svg.append('g').selectAll('text').data(y.ticks(3)).join('text').attr('x', m.l - 6).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', C.muted).text(won);
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', r => x(r.date) + (x.bandwidth() - Math.min(32, x.bandwidth())) / 2).attr('width', Math.min(32, x.bandwidth())).attr('rx', 3).attr('y', r => y(r.tokens)).attr('height', r => y(0) - y(r.tokens)).attr('fill', GR.grey)
+      .call(tipMark, r => `<div class="t">${md(r.d)}</div>${row('토큰', won(r.tokens) + '천')}${row('실행', r.runs + '회')}${row('실패', r.fail + '회', r.fail ? 'up' : '')}`);
+    svg.append('line').attr('x1', m.l).attr('x2', W).attr('y1', y(avg)).attr('y2', y(avg)).attr('stroke', '#bdbdbd').attr('stroke-dasharray', '4 4').attr('pointer-events', 'none');
+    svg.append('text').attr('x', W).attr('y', y(avg) - 6).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', C.body).text('평균 ' + won(Math.round(avg)) + '천');
+    svg.append('g').selectAll('circle').data(rows.filter(r => r.fail)).join('circle').attr('cx', r => x(r.date) + x.bandwidth() / 2).attr('cy', r => y(r.tokens) - 8).attr('r', 3).attr('fill', C.red);
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor(W / 60)));
+    svg.append('g').selectAll('text.x').data(rows.filter((r, i) => i % every === 0)).join('text').attr('x', r => x(r.date) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', C.muted).text(r => md(r.d));
+  }
+
+  // 기준값 자동 조정 (평일 장 마감 뒤, agent/src/tuning.py). 최근 것이 위
+  function tuningLog(el) {
+    // 확신도는 0.60 처럼, 비율은 %, 보유일은 정수 그대로
+    const fmt = (v, key) => key.includes('confidence') ? (+v).toFixed(2) : Number.isInteger(v) && Math.abs(v) >= 1 ? String(v) : (v * 100).toFixed(1).replace(/\.0$/, '') + '%';
+    const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:12px';
+    const h = document.createElement('div'); h.className = 'eyebrow'; h.textContent = '기준값 자동 조정 (매일)'; box.appendChild(h);
+    if (!TUNING.length) {
+      const p = document.createElement('p'); p.className = 'f-empty'; p.style.margin = '0'; p.textContent = '매일 장 마감 뒤 성과를 보고 기준값을 스스로 조정해요. 아직 조정 기록이 없어요.'; box.appendChild(p);
+    }
+    [...TUNING].reverse().forEach(t => {
+      const it = document.createElement('div'); it.style.cssText = 'display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start;font-size:12px;line-height:1.55';
+      const a = document.createElement('span'); a.style.color = C.muted; a.textContent = md(toD(t.time));
+      const b = document.createElement('div'); b.style.cssText = 'display:grid;gap:4px;color:' + C.body;
+      if (!t.applied.length) { const s = document.createElement('span'); s.style.color = C.muted; s.textContent = '유지'; b.appendChild(s); }
+      t.applied.forEach(x => {
+        const s = document.createElement('span');
+        const k = document.createElement('b'); k.style.cssText = 'font-weight:500;color:' + C.ink; k.textContent = `${x.label} ${fmt(x.from, x.key)} → ${fmt(x.to, x.key)}`;
+        s.append(k, document.createTextNode(' · ' + x.reason)); b.appendChild(s);
+      });
+      if (t.summary) { const s = document.createElement('span'); s.style.color = C.muted; s.textContent = plainKr(t.summary); b.appendChild(s); }
+      if (t.rejected.length) { const s = document.createElement('span'); s.style.color = C.muted; s.textContent = '규칙에 막힘 ' + t.rejected.length + '건: ' + t.rejected.map(x => x.rejected).join(' / '); b.appendChild(s); }
+      it.append(a, b); box.appendChild(it);
+    });
+    el.appendChild(box);
+  }
+
+  // 11-10 S.Lee: 에이전트가 회고·조정 글에 쓴 코드 이름(buy_min_confidence, changes=[] 등)을 화면에서는 한글 설명으로
+  const KR_KEYS = { buy_min_confidence: '매수 확신도 기준', sell_min_confidence: '매도 확신도 기준', full_size_confidence: '최대 비중 확신도', min_weight: '최소 종목 비중', max_weight: '최대 종목 비중',
+    stop_loss_pct: '손절선', take_profit_pct: '익절선', max_hold_days: '최대 보유일', regime_cap: '국면별 비중 상한', max_vol20: '후보 변동성 상한', spike_ret5: '5일 급등 감점 기준', spike_penalty: '5일 급등 감점 폭',
+    no_rebuy_same_day: '당일 재매수 금지', add_on: '추가 매수', probe: '소액 매수', partial_sell: '분할 매도', trade_from: '매매 시작 시각', no_stop: '손절 없음', weight_cap: '비중 상한', high_vol: '고변동 종목 규칙', kosdaq_all: '코스닥 전체 고변동 처리' };
+  const KR_RX = new RegExp('\\b(?:(?:decision|screen|regime_cap|inverse|index|high_vol)\\.)?(' + Object.keys(KR_KEYS).join('|') + ')\\b', 'g');
+  const plainKr = t => String(t == null ? '' : t).replace(/\s*\(?changes=\[\]\)?/g, '').replace(KR_RX, (m, k) => KR_KEYS[k]);
+  function review() {
+    const el = $('ch-review'); el.innerHTML = ''; el.classList.remove('empty');
+    tuningLog(el);
+    const h = document.createElement('div'); h.className = 'eyebrow'; h.style.marginTop = '18px'; h.textContent = '주간 회고 (수요일 · 금요일)'; el.appendChild(h);
+    if (!D.reviews.length) { const p = document.createElement('p'); p.className = 'f-empty'; p.style.margin = '8px 0 0'; p.textContent = '첫 주간 회고는 11/6(금) 장 마감 뒤에 올라와요.'; el.appendChild(p); return; }
+    const wrap = document.createElement('div'); wrap.style.cssText = 'display:grid;gap:14px;margin-top:12px';
+    D.reviews.forEach(r => {
+      const it = document.createElement('div'); it.style.cssText = 'display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:start;font-size:12px;line-height:1.5';
+      const a = document.createElement('span'); a.style.color = C.muted; a.textContent = r.week + (r.mid ? ' 중간' : '');
+      const b = document.createElement('span'); b.style.color = C.body; b.textContent = plainKr(r.suggestion);
+      const c = document.createElement('span'); c.className = 'chip'; c.style.cssText = 'padding:2px 8px;font-size:11px;' + (r.status === '반영' ? '' : 'border-color:#da291c;color:#ff5a4a'); c.textContent = r.status;
+      it.append(a, b, c); wrap.appendChild(it);
+    });
+    el.appendChild(wrap);
+  }
+
+  function fillLog() {
+    const tb = $('log-body'); tb.textContent = '';
+    D.trades.forEach(t => {
+      const tr = document.createElement('tr');
+      [t.time.slice(5), t.name, t.side, won(t.qty), won(t.price), t.confidence ? t.confidence.toFixed(2) : '규칙', t.bull, t.bear, t.decision].forEach((v, i) => {
+        const td = document.createElement('td'); if (i < 5) td.className = 'k'; if (i === 2) td.style.color = t.side === '매수' ? C.upHi : C.down; td.textContent = v; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+  // 11-10 S.Lee: PC 는 접는 칸을 전부 펼친 채로 (닫히면 다시 엶)
+  if (!matchMedia('(max-width: 640px)').matches) {
+    const keep = d => { d.open = true; d.querySelector(':scope > summary')?.setAttribute('tabindex', '-1'); d.addEventListener('toggle', () => { if (!d.open) d.open = true; }); };
+    document.querySelectorAll('details').forEach(keep);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) (n.matches('details') ? [n] : [...n.querySelectorAll('details')]).forEach(keep); }))).observe(document.body, { childList: true, subtree: true });
+  }
+  // 11-10 S.Lee: 최근 체결 · 종목별 표는 폰 · PC 모두 늘 펼침
+  document.querySelectorAll('details.tr-box').forEach(d => { d.open = true; d.addEventListener('toggle', () => { if (!d.open) d.open = true; }); });
+})();
+</script>
+<script>
+// 11-12 S.Lee: PC(641px 이상)는 머리글(상태 점 · KOSPI 칩)을 맨 위 카드의 차트 위로, 폰은 원래 자리
+(() => {
+  const hd = document.querySelector('header.top'), card = document.querySelector('.hero-card .hero-chart'), grid = document.querySelector('.grid');
+  if (!hd || !card || !grid) return;
+  const mq = matchMedia('(min-width: 641px)');
+  const place = () => { if (mq.matches) { if (hd.parentNode !== card) card.prepend(hd); } else if (hd.parentNode === card) grid.before(hd); };
+  place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
+})();
+</script>
+</body>
+</html>

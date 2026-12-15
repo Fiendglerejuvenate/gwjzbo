@@ -1,0 +1,156 @@
+[
+  {
+    "date": "2026-11-02",
+    "total": 49950332,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.15
+  },
+  {
+    "date": "2026-11-03",
+    "total": 49763423,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.375
+  },
+  {
+    "date": "2026-11-04",
+    "total": 50299887,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.375
+  },
+  {
+    "date": "2026-11-05",
+    "total": 50386418,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-06",
+    "total": 48960657,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-09",
+    "total": 48514765,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-10",
+    "total": 49304330,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-12",
+    "total": 48713284,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  },
+  {
+    "date": "2026-11-13",
+    "total": 48445076,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  },
+  {
+    "date": "2026-11-16",
+    "total": 48251571,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-17",
+    "total": 48119380,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-18",
+    "total": 48574691,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-19",
+    "total": 48660410,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-20",
+    "total": 48104626,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-23",
+    "total": 47611012,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-24",
+    "total": 48111060,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  },
+  {
+    "date": "2026-11-25",
+    "total": 47868797,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-26",
+    "total": 47800794,
+    "kospi": null,
+    "regime": "하락",
+    "cap": 0.6
+  },
+  {
+    "date": "2026-11-27",
+    "total": 48077597,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  },
+  {
+    "date": "2026-11-30",
+    "total": 48335099,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  },
+  {
+    "date": "2026-12-01",
+    "total": 48148194,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  },
+  {
+    "date": "2026-12-02",
+    "total": 48192999,
+    "kospi": null,
+    "regime": "횡보",
+    "cap": 0.7
+  }
+]
